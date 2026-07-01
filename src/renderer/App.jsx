@@ -1,0 +1,119 @@
+import { useEffect, useMemo, useState } from "react";
+import { addSessionState, removeSessionState, selectSessionState } from "../shared/sessionState.js";
+import Sidebar from "./components/Sidebar.jsx";
+import TerminalPane from "./components/TerminalPane.jsx";
+import UsageOverlay from "./components/UsageOverlay.jsx";
+
+const api = window.terminalManager;
+
+export default function App() {
+  const [config, setConfig] = useState(null);
+  const [sessionState, setSessionState] = useState({ sessions: [], selectedSessionId: null });
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    api.getConfig().then(setConfig).catch((err) => setError(err.message));
+    api.listSessions().then((sessions) => {
+      setSessionState({
+        sessions,
+        selectedSessionId: sessions.at(-1)?.id || null
+      });
+    });
+  }, []);
+
+  useEffect(() => {
+    return api.onSessionExit(({ sessionId }) => {
+      setSessionState((state) => ({
+        ...state,
+        sessions: state.sessions.map((session) =>
+          session.id === sessionId ? { ...session, status: "exited" } : session
+        )
+      }));
+    });
+  }, []);
+
+  const selectedSession = useMemo(
+    () => sessionState.sessions.find((session) => session.id === sessionState.selectedSessionId) || null,
+    [sessionState]
+  );
+
+  async function reloadConfig() {
+    setConfig(await api.getConfig());
+  }
+
+  async function updateConfig(patch) {
+    setConfig(await api.updateConfig(patch));
+  }
+
+  async function createSession(input) {
+    try {
+      setError("");
+      const session = await api.createSession(input);
+      setSessionState((state) => addSessionState(state, session));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function createTemporarySession() {
+    const cwd = await api.pickDirectory();
+    if (!cwd) {
+      return;
+    }
+
+    await createSession({
+      title: cwd.split(/[\\/]/).filter(Boolean).at(-1) || cwd,
+      cwd,
+      command: config?.defaultCommand || "claude"
+    });
+  }
+
+  async function addProject(input) {
+    try {
+      setError("");
+      const nextConfig = await api.addProject(input);
+      setConfig(nextConfig);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function removeProject(projectId) {
+    const nextConfig = await api.removeProject(projectId);
+    setConfig(nextConfig);
+  }
+
+  async function closeSession(sessionId) {
+    await api.closeSession(sessionId);
+    setSessionState((state) => removeSessionState(state, sessionId));
+  }
+
+  return (
+    <div className="appShell">
+      <Sidebar
+        config={config}
+        sessions={sessionState.sessions}
+        selectedSessionId={sessionState.selectedSessionId}
+        onSelectSession={(sessionId) => setSessionState((state) => selectSessionState(state, sessionId))}
+        onCloseSession={closeSession}
+        onCreateTemporarySession={createTemporarySession}
+        onCreateSession={createSession}
+        onAddProject={addProject}
+        onRemoveProject={removeProject}
+        onReloadConfig={reloadConfig}
+        onUpdateConfig={updateConfig}
+      />
+      <main className="workspace">
+        <div className="topBar">
+          <div>
+            <div className="eyebrow">Claude Workspace</div>
+            <h1>{selectedSession?.title || "等待启动会话"}</h1>
+          </div>
+          {error ? <div className="errorPill">{error}</div> : null}
+        </div>
+        <TerminalPane session={selectedSession} />
+        <UsageOverlay config={config} />
+      </main>
+    </div>
+  );
+}

@@ -1,0 +1,93 @@
+import { FitAddon } from "@xterm/addon-fit";
+import { Terminal } from "@xterm/xterm";
+import { useEffect, useRef } from "react";
+
+export default function TerminalPane({ session }) {
+  const hostRef = useRef(null);
+  const terminalRef = useRef(null);
+  const fitRef = useRef(null);
+  const activeSessionIdRef = useRef(null);
+
+  useEffect(() => {
+    if (!hostRef.current) {
+      return undefined;
+    }
+
+    const terminal = new Terminal({
+      cursorBlink: true,
+      fontFamily: '"Cascadia Mono", "JetBrains Mono", Consolas, monospace',
+      fontSize: 14,
+      lineHeight: 1.22,
+      theme: {
+        background: "#0f1216",
+        foreground: "#d8dee9",
+        cursor: "#f6c177",
+        selectionBackground: "#3d4758",
+        black: "#0f1216",
+        red: "#f7768e",
+        green: "#9ece6a",
+        yellow: "#e0af68",
+        blue: "#7aa2f7",
+        magenta: "#bb9af7",
+        cyan: "#7dcfff",
+        white: "#d8dee9"
+      }
+    });
+    const fitAddon = new FitAddon();
+
+    terminal.loadAddon(fitAddon);
+    terminal.open(hostRef.current);
+    terminalRef.current = terminal;
+    fitRef.current = fitAddon;
+
+    const inputDispose = terminal.onData((data) => {
+      if (activeSessionIdRef.current) {
+        window.terminalManager.writeTerminal(activeSessionIdRef.current, data);
+      }
+    });
+
+    const unsubscribe = window.terminalManager.onTerminalData(({ sessionId, data }) => {
+      if (sessionId === activeSessionIdRef.current) {
+        terminal.write(data);
+      }
+    });
+
+    const resizeObserver = new ResizeObserver(() => {
+      fitAddon.fit();
+      if (activeSessionIdRef.current) {
+        window.terminalManager.resizeTerminal(activeSessionIdRef.current, terminal.cols, terminal.rows);
+      }
+    });
+    resizeObserver.observe(hostRef.current);
+    fitAddon.fit();
+
+    return () => {
+      resizeObserver.disconnect();
+      inputDispose.dispose();
+      unsubscribe();
+      terminal.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    activeSessionIdRef.current = session?.id || null;
+    const terminal = terminalRef.current;
+    if (!terminal) {
+      return;
+    }
+
+    terminal.clear();
+    if (!session) {
+      terminal.writeln("选择左侧项目或新增临时窗口后，这里会显示 Claude 终端。");
+      return;
+    }
+
+    terminal.writeln(`已切换到 ${session.title}`);
+    terminal.writeln(session.cwd);
+    terminal.writeln("");
+    fitRef.current?.fit();
+    window.terminalManager.resizeTerminal(session.id, terminal.cols, terminal.rows);
+  }, [session?.id]);
+
+  return <div className="terminalHost" ref={hostRef} />;
+}
