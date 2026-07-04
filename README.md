@@ -65,6 +65,89 @@ npm run build
 
 `vite build` 可能提示 chunk 大于 500 KB，这是体积提示，不影响启动。
 
+## 打包为 Windows exe
+
+推荐使用 `electron-builder` 生成 Windows 安装包。
+
+### 1. 安装打包工具
+
+如果项目里还没有安装 `electron-builder`，先执行：
+
+```powershell
+npm install -D electron-builder
+```
+
+### 2. 配置 package.json
+
+在 `package.json` 中增加 `dist` 脚本：
+
+```json
+{
+  "scripts": {
+    "dist": "npm run build && electron-builder --win --x64"
+  }
+}
+```
+
+同时在 `package.json` 顶层增加 `build` 配置：
+
+```json
+{
+  "build": {
+    "appId": "com.cuijiajun.claude-terminal-manager",
+    "productName": "Claude Terminal Manager",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "src/main/**/*",
+      "src/preload/**/*",
+      "src/shared/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}
+```
+
+注意：上面是需要合并进现有 `package.json` 的字段，不要把整个文件替换成示例。
+
+### 3. 执行打包
+
+```powershell
+npm run dist
+```
+
+打包成功后，安装包会输出到：
+
+```text
+release/
+```
+
+常见文件名类似：
+
+```text
+Claude Terminal Manager Setup 0.1.0.exe
+```
+
+### 4. node-pty 打包问题
+
+本项目使用 `node-pty`，这是原生依赖。如果打包后的 exe 能打开但终端窗口不能启动，先重新构建原生依赖：
+
+```powershell
+npm rebuild node-pty
+npm run dist
+```
+
+如果仍然失败，确认本机已安装 Visual Studio Build Tools 和 Windows C++ 构建工具。
+
 ## 配置文件
 
 配置保存在 Electron 的 userData 目录：
