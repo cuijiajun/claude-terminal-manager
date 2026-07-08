@@ -1,18 +1,25 @@
 # Claude Terminal Manager
 
-一个本地 Electron 桌面工具，用来管理多个 Claude Code `cmd` 会话。左侧管理会话和常用项目，右侧显示终端窗口，右上角显示 `ccusage` 用量浮层。
+Claude Terminal Manager 是一个 Windows 本地 Electron 桌面工具，用来集中管理多个 Claude Code `cmd.exe` 会话。它把常用项目、终端窗口和 Claude 用量查看放在一个工作台里，适合同时维护多个项目时快速切换。
 
 ## 功能
 
-- 多个 Claude Code `cmd.exe` 会话集中管理
-- 常用项目保存和一键启动
-- 新建窗口后自动执行配置的启动命令
-- 右上角实时查看用量：
+- 左侧保存常用项目，一键启动 Claude Code 会话。
+- 新建临时窗口时选择工作目录，并自动执行默认启动命令。
+- 右侧使用 xterm 显示真实 `cmd.exe` 终端。
+- 点击常用项目或切换会话后，焦点自动回到右侧终端。
+- 终端支持选区复制：
+  - 有选区时 `Ctrl+C` 复制选中文本。
+  - 无选区时 `Ctrl+C` 发送中断信号给 Claude/cmd。
+  - 有选区时右键复制选中文本。
+- `Ctrl+Enter` 在 Claude 中插入软换行，避免触发窗口关闭或提交。
+- 右上角 Usage 浮层查看用量：
   - Today: `ccusage daily --since YYYYMMDD --json`
   - 5-hour block: `ccusage blocks --json`
   - Week: `ccusage weekly --json`
-- 用量自动刷新间隔默认 10 分钟
-- 支持手动刷新用量和配置
+  - 可选 Claude 自定义 5h/week 命令
+- 用量默认每 10 分钟自动刷新一次，也支持手动刷新。
+- 支持打包为 Windows portable exe。
 
 ## 环境要求
 
@@ -21,6 +28,7 @@
 - npm
 - Claude Code CLI
 - ccusage CLI
+- Visual Studio Build Tools / Windows C++ 构建工具，用于 `node-pty`
 
 检查命令：
 
@@ -37,120 +45,98 @@ ccusage --version
 npm install
 ```
 
-如果 `node-pty` 安装失败，通常是本机缺少 Windows C++ 构建工具。先安装 Visual Studio Build Tools，再重新执行 `npm install`。
+如果 `node-pty` 安装或重建失败，先确认已安装 Visual Studio Build Tools 和 Windows SDK，然后重新执行：
 
-## 启动
+```powershell
+npm install
+npm rebuild node-pty
+```
 
-开发模式：
+## 开发启动
 
 ```powershell
 npm run dev
 ```
 
-生产模式：
+这会同时启动 Vite renderer 和 Electron 主进程。
+
+## 生产启动
 
 ```powershell
 npm run build
 npm start
 ```
 
-当前项目没有打包安装器，`npm start` 会直接启动 Electron 应用。
+## 打包 Windows exe
 
-## 测试和构建
-
-```powershell
-npm test -- --run
-npm run build
-```
-
-`vite build` 可能提示 chunk 大于 500 KB，这是体积提示，不影响启动。
-
-## 打包为 Windows exe
-
-推荐使用 `electron-builder` 生成 Windows 安装包。
-
-### 1. 安装打包工具
-
-如果项目里还没有安装 `electron-builder`，先执行：
-
-```powershell
-npm install -D electron-builder
-```
-
-### 2. 配置 package.json
-
-在 `package.json` 中增加 `dist` 脚本：
-
-```json
-{
-  "scripts": {
-    "dist": "npm run build && electron-builder --win --x64"
-  }
-}
-```
-
-同时在 `package.json` 顶层增加 `build` 配置：
-
-```json
-{
-  "build": {
-    "appId": "com.cuijiajun.claude-terminal-manager",
-    "productName": "Claude Terminal Manager",
-    "directories": {
-      "output": "release"
-    },
-    "files": [
-      "dist/**/*",
-      "src/main/**/*",
-      "src/preload/**/*",
-      "src/shared/**/*",
-      "package.json"
-    ],
-    "win": {
-      "target": "nsis"
-    },
-    "nsis": {
-      "oneClick": false,
-      "allowToChangeInstallationDirectory": true
-    }
-  }
-}
-```
-
-注意：上面是需要合并进现有 `package.json` 的字段，不要把整个文件替换成示例。
-
-### 3. 执行打包
+项目使用 `electron-builder` 生成 portable exe：
 
 ```powershell
 npm run dist
 ```
 
-打包成功后，安装包会输出到：
+输出目录：
 
 ```text
 release/
 ```
 
-常见文件名类似：
+主要产物：
 
 ```text
-Claude Terminal Manager Setup 0.1.0.exe
+release/Claude Terminal Manager 0.1.0.exe
+release/Claude Terminal Manager 0.1.0 win-unpacked.zip
 ```
 
-### 4. node-pty 打包问题
+打包脚本位于：
 
-本项目使用 `node-pty`，这是原生依赖。如果打包后的 exe 能打开但终端窗口不能启动，先重新构建原生依赖：
-
-```powershell
-npm rebuild node-pty
-npm run dist
+```text
+scripts/package-windows.ps1
 ```
 
-如果仍然失败，确认本机已安装 Visual Studio Build Tools 和 Windows C++ 构建工具。
+脚本会使用本地 `node_modules/electron/dist`，减少打包时访问 GitHub 下载 Electron 的概率。
+
+Windows exe 图标来自项目根目录的 `claudelogo.svg`，运行窗口图标来自 `claudelogo.png`。
+
+## 使用说明
+
+### 新建临时窗口
+
+点击左侧“新增临时窗口”，选择工作目录后，应用会自动执行默认启动命令。
+
+默认命令来自配置项：
+
+```json
+{
+  "defaultCommand": "claude --permission-mode=bypassPermissions"
+}
+```
+
+### 保存常用项目
+
+在左下角填写：
+
+- 项目名称
+- 工作目录
+- 启动命令
+
+保存后可在“常用项目”列表中一键启动。
+
+### 终端快捷键
+
+- `Ctrl+C`
+  - 有选区：复制选中文本。
+  - 无选区：发送中断信号。
+- 右键
+  - 有选区：复制选中文本。
+- `Ctrl+Enter`
+  - 给 Claude 插入软换行。
+- 普通 `Enter`
+  - 保持终端默认行为。
 
 ## 配置文件
 
-配置保存在 Electron 的 userData 目录：
+配置保存在 Electron `userData` 目录：
 
 ```text
 %APPDATA%\claude-terminal-manager\config.json
@@ -172,87 +158,76 @@ npm run dist
 }
 ```
 
-说明：
+字段说明：
 
-- `defaultShell`: 启动终端使用的 shell，默认 `cmd.exe`
-- `defaultCommand`: 新建窗口或项目默认执行的命令
-- `usageRefreshSeconds`: 右上角用量自动刷新间隔，默认 `600` 秒
-- `usageTimeoutMs`: 单条用量命令超时时间
-- `projects`: 左侧常用项目列表
-- `claudeUsageCommands`: 保留给额外 Claude 用量命令，默认不启用
+- `defaultShell`: 启动终端使用的 shell，默认 `cmd.exe`。
+- `defaultCommand`: 新建窗口或项目默认执行的命令。
+- `usageRefreshSeconds`: Usage 自动刷新间隔，默认 `600` 秒。
+- `usageTimeoutMs`: 单条用量命令超时时间。
+- `projects`: 常用项目列表。
+- `claudeUsageCommands`: 额外 Claude 用量命令配置。
 
-## 常用操作
+## 用量命令
 
-### 新建临时窗口
-
-点击左侧“新增临时窗口”，选择工作目录后会自动执行 `defaultCommand`。
-
-### 保存常用项目
-
-在左下角填写：
-
-- 项目名称
-- 工作目录
-- 启动命令
-
-保存后可以在“常用项目”中一键启动。
-
-### 修改默认启动命令
-
-点击左侧设置按钮，修改默认启动命令。例如：
-
-```text
-claude --permission-mode=bypassPermissions
-```
-
-保存后，新开的窗口会使用新命令，已打开的会话不受影响。
-
-### 查看用量
-
-右上角 `Usage` 浮层默认收起，点击后展开：
-
-- `Today`: 当天用量
-- `5-hour block`: 当前或最近 5 小时块用量
-- `Week`: 最新一周用量
-
-用量会在启动时刷新一次，之后每 10 分钟自动刷新一次。也可以点击刷新按钮手动刷新。
-
-## 日志
-
-手动启动时可以把日志写到项目根目录：
+内置命令：
 
 ```powershell
-npm start > debug-electron.out.log 2> debug-electron.err.log
-```
-
-常见日志文件：
-
-- `debug-electron.out.log`
-- `debug-electron.err.log`
-
-这些日志不会提交到 git。
-
-## 常见故障
-
-### 右上角用量显示 Failed
-
-先在普通 PowerShell 或 cmd 中执行：
-
-```powershell
-ccusage daily --since 20260701 --json
+ccusage daily --since YYYYMMDD --json
 ccusage blocks --json
 ccusage weekly --json
 ```
 
-如果命令不存在，安装或修复 `ccusage`。如果命令在终端可用但应用不可用，重启应用。
+如果右上角显示 Failed，先在普通 PowerShell 或 cmd 中单独执行这些命令，确认 CLI 能正常返回 JSON。
 
-### Today 显示 No usage yet
+## 测试和验证
 
-表示当天 `ccusage daily --since YYYYMMDD --json` 返回空数据。跨天后的凌晨没有新请求时这是正常状态。
+```powershell
+npm test -- --run
+npm run build
+```
 
-### Week 和 Today 数字一样
+`vite build` 可能提示 chunk 大于 500 KB，这是体积提示，不影响启动。
 
-旧版本曾使用 `ccusage weekly --since 今天 --json`，会导致 Week 接近 Today。当前版本已改为 `ccusage weekly --json`。
+## 项目结构
+
+```text
+src/
+  main/        Electron 主进程、窗口、配置、会话和用量命令
+  preload/     Renderer 安全桥接
+  renderer/    React UI、xterm 终端、快捷键和剪贴板逻辑
+  shared/      共享配置、日期、项目、会话和用量展示逻辑
+scripts/
+  package-windows.ps1
+release/
+  Windows 打包产物
+```
+
+## 发布
+
+推荐流程：
+
+```powershell
+npm test -- --run
+npm run build
+npm run dist
+git status
+git add .
+git commit -m "release: update claude terminal manager"
+git push origin main
+```
+
+exe 和 zip 体积较大，不适合直接长期放在 Git 历史里。推荐上传到 GitHub Releases，例如：
+
+```text
+Claude Terminal Manager 0.1.0.exe
+Claude Terminal Manager 0.1.0 win-unpacked.zip
+```
+
+## 常见故障
+
+### Ctrl+Enter 关闭应用
+
+当前版本在 Electron 主进程层拦截 `Ctrl+Enter`，并将它转为 Claude 软换行事件。如果仍然复现，先确认运行的是最新 `release/Claude Terminal Manager 0.1.0.exe`。
 
 ### 窗口空白
 
@@ -265,9 +240,9 @@ npm start
 
 如果仍然空白，检查：
 
-- `src/preload/preload.cjs` 是否存在
-- `src/main/main.js` 是否引用 `../preload/preload.cjs`
-- `vite.config.js` 是否设置 `base: "./"`
+- `src/preload/preload.cjs` 是否存在。
+- `src/main/main.js` 是否引用 `../preload/preload.cjs`。
+- `vite.config.js` 是否设置 `base: "./"`。
 
 ### node-pty 启动失败
 
@@ -275,43 +250,26 @@ npm start
 
 ```powershell
 npm install
+npm rebuild node-pty
 npm test -- --run
 ```
 
-如果还是失败，重新安装 Windows C++ 构建工具后再安装依赖。
+如果仍然失败，重新安装 Windows C++ 构建工具后再安装依赖。
 
-## GitHub 上传
+### Usage 显示 Failed
 
-本机没有安装 GitHub CLI，也没有可用的 GitHub token 环境变量。推荐流程：
-
-1. 在 GitHub 创建一个空仓库，例如 `claude-terminal-manager`
-2. 回到本项目目录执行：
+在系统终端中执行：
 
 ```powershell
-git remote add origin https://github.com/<your-name>/claude-terminal-manager.git
-git branch -M main
-git push -u origin main
+ccusage daily --since 20260701 --json
+ccusage blocks --json
+ccusage weekly --json
 ```
 
-如果安装并登录 GitHub CLI，也可以执行：
-
-```powershell
-gh auth login
-gh repo create claude-terminal-manager --private --source . --remote origin --push
-```
-
-## 项目结构
-
-```text
-src/
-  main/        Electron 主进程、配置、会话和用量命令
-  preload/     Renderer 安全桥接
-  renderer/    React UI 和 xterm 终端
-  shared/      共享配置、格式化和状态逻辑
-```
+如果系统终端中不可用，先修复 `ccusage`。如果系统终端可用但应用内不可用，重启应用。
 
 ## 注意事项
 
 - 不要提交 `%APPDATA%\claude-terminal-manager\config.json`，其中包含本机路径和个人项目配置。
 - 不要提交 `node_modules/`、`dist/` 或调试日志。
-- 修改用量逻辑后至少执行 `npm test -- --run` 和 `npm run build`。
+- 修改终端、快捷键、用量逻辑后至少执行 `npm test -- --run` 和 `npm run build`。

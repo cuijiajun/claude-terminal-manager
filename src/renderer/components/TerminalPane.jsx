@@ -1,6 +1,8 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useRef } from "react";
+import { copyTerminalSelection, shouldCopyTerminalSelection } from "../terminalClipboard.js";
+import { CLAUDE_NEWLINE_SEQUENCE, shouldInsertClaudeNewline } from "../terminalKeys.js";
 
 export default function TerminalPane({ session }) {
   const hostRef = useRef(null);
@@ -13,11 +15,31 @@ export default function TerminalPane({ session }) {
       return undefined;
     }
 
-    const terminal = new Terminal({
+    const clipboard = { writeText: window.terminalManager.writeClipboardText };
+    let terminal;
+    const copySelectedText = () => copyTerminalSelection(terminal.getSelection(), clipboard);
+
+    terminal = new Terminal({
       cursorBlink: true,
+      customKeyEventHandler: (event) => {
+        if (shouldCopyTerminalSelection(event, terminal.getSelection())) {
+          copySelectedText();
+          return false;
+        }
+
+        if (shouldInsertClaudeNewline(event)) {
+          if (activeSessionIdRef.current) {
+            window.terminalManager.writeTerminal(activeSessionIdRef.current, CLAUDE_NEWLINE_SEQUENCE);
+          }
+          event.preventDefault();
+          return false;
+        }
+
+        return true;
+      },
       fontFamily: '"Cascadia Mono", "JetBrains Mono", Consolas, monospace',
-      fontSize: 14,
-      lineHeight: 1.22,
+      fontSize: 12.5,
+      lineHeight: 1.2,
       theme: {
         background: "#0f1216",
         foreground: "#d8dee9",
@@ -51,6 +73,12 @@ export default function TerminalPane({ session }) {
         terminal.write(data);
       }
     });
+    const unsubscribeClaudeNewline = window.terminalManager.onClaudeNewlineShortcut(() => {
+      if (activeSessionIdRef.current) {
+        window.terminalManager.writeTerminal(activeSessionIdRef.current, CLAUDE_NEWLINE_SEQUENCE);
+        terminal.focus();
+      }
+    });
 
     const resizeObserver = new ResizeObserver(() => {
       fitAddon.fit();
@@ -61,10 +89,20 @@ export default function TerminalPane({ session }) {
     resizeObserver.observe(hostRef.current);
     fitAddon.fit();
 
+    const handleContextMenu = (event) => {
+      terminal.focus();
+      if (copySelectedText()) {
+        event.preventDefault();
+      }
+    };
+    hostRef.current.addEventListener("contextmenu", handleContextMenu);
+
     return () => {
+      hostRef.current?.removeEventListener("contextmenu", handleContextMenu);
       resizeObserver.disconnect();
       inputDispose.dispose();
       unsubscribe();
+      unsubscribeClaudeNewline();
       terminal.dispose();
     };
   }, []);
@@ -87,6 +125,9 @@ export default function TerminalPane({ session }) {
     terminal.writeln("");
     fitRef.current?.fit();
     window.terminalManager.resizeTerminal(session.id, terminal.cols, terminal.rows);
+    window.requestAnimationFrame(() => {
+      terminal.focus();
+    });
   }, [session?.id]);
 
   return <div className="terminalHost" ref={hostRef} />;

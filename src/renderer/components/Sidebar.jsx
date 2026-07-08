@@ -62,7 +62,7 @@ export default function Sidebar({
         <div className="brandMark">CT</div>
         <div>
           <div className="brandName">Claude Terminal</div>
-          <div className="brandSub">多会话控制台</div>
+          <div className="brandSub">多项目控制台</div>
         </div>
       </div>
 

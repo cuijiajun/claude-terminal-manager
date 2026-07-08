@@ -1,20 +1,42 @@
 :root {
   color-scheme: dark;
-  --bg: #101215;
-  --panel: #171a1f;
-  --panel-2: #1d2229;
-  --line: #2b313a;
-  --text: #e6e9ee;
-  --muted: #9099a8;
-  --soft: #c5cad3;
-  --accent: #f2b84b;
-  --accent-2: #5cc8a7;
+  --bg: #111315;
+  --panel: #17191c;
+  --panel-2: #1d2024;
+  --line: #2a2e35;
+  --text: #e4e7ec;
+  --muted: #8b929d;
+  --soft: #bdc4ce;
+  --accent: #d8a64f;
+  --accent-2: #63c7a4;
   --danger: #ff6b7a;
-  --terminal: #0f1216;
+  --terminal: #0d1014;
+  --radius: 6px;
 }
 
 * {
   box-sizing: border-box;
+}
+
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: rgba(132, 139, 150, 0.42);
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: rgba(157, 164, 176, 0.55);
+  background-clip: padding-box;
 }
 
 html,
@@ -29,7 +51,11 @@ body {
   overflow: hidden;
   background: var(--bg);
   color: var(--text);
-  font-family: "Microsoft YaHei UI", "Segoe UI", sans-serif;
+  font-family: "Segoe UI Variable", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.35;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
 }
 
 button,
@@ -43,12 +69,12 @@ button {
 
 .appShell {
   display: grid;
-  grid-template-columns: 328px minmax(0, 1fr);
+  grid-template-columns: 296px minmax(0, 1fr);
   width: 100%;
   height: 100%;
   background:
-    linear-gradient(135deg, rgba(242, 184, 75, 0.08), transparent 32%),
-    linear-gradient(180deg, #12161b, #0f1114);
+    linear-gradient(135deg, rgba(216, 166, 79, 0.04), transparent 30%),
+    linear-gradient(180deg, #121417, #0f1113);
 }
 
 .sidebar {
@@ -57,31 +83,34 @@ button {
   min-width: 0;
   height: 100%;
   border-right: 1px solid var(--line);
-  background: rgba(18, 21, 26, 0.96);
-  padding: 18px;
-  gap: 18px;
+  background: rgba(17, 19, 22, 0.98);
+  padding: 14px;
+  gap: 12px;
 }
 
 .brandBlock {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
 .brandMark {
   display: grid;
   place-items: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid rgba(242, 184, 75, 0.45);
-  background: #221e15;
+  width: 34px;
+  height: 34px;
+  border: 1px solid rgba(216, 166, 79, 0.38);
+  background: #1f1b13;
   color: var(--accent);
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 750;
   letter-spacing: 0;
 }
 
 .brandName {
-  font-weight: 800;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
 }
 
 .brandSub,
@@ -94,13 +123,13 @@ button {
 }
 
 .brandSub {
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: 2px;
+  font-size: 11px;
 }
 
 .sidebarActions {
   display: flex;
-  gap: 8px;
+  gap: 7px;
 }
 
 .primaryAction,
@@ -109,32 +138,35 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 36px;
+  gap: 6px;
+  height: 32px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: var(--panel-2);
   cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
 }
 
 .primaryAction {
   flex: 1;
-  border-color: rgba(242, 184, 75, 0.45);
-  background: #2a2418;
-  color: #ffe0a0;
-  font-weight: 700;
+  border-color: rgba(216, 166, 79, 0.38);
+  background: #211d15;
+  color: #f0c875;
+  font-weight: 650;
 }
 
 .secondaryAction {
   width: 100%;
-  background: #26302d;
-  border-color: rgba(92, 200, 167, 0.4);
-  color: #bdf4e4;
+  background: #202926;
+  border-color: rgba(99, 199, 164, 0.32);
+  color: #a8decf;
+  font-weight: 600;
 }
 
 .iconButton {
-  width: 36px;
-  min-width: 36px;
+  width: 32px;
+  min-width: 32px;
   padding: 0;
 }
 
@@ -164,10 +196,10 @@ button {
 }
 
 .sectionTitle {
-  margin-bottom: 8px;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0;
+  margin-bottom: 7px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
   text-transform: uppercase;
 }
 
@@ -175,7 +207,7 @@ button {
 .projectList {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   overflow: auto;
 }
 
@@ -184,47 +216,47 @@ button {
 }
 
 .projectList {
-  min-height: 86px;
-  max-height: 220px;
+  min-height: 72px;
+  max-height: 190px;
 }
 
 .emptyState {
   border: 1px dashed var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
   color: var(--muted);
-  padding: 16px;
+  padding: 12px;
   text-align: center;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .sessionItem,
 .projectItem {
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background: rgba(29, 34, 41, 0.78);
+  border-radius: var(--radius);
+  background: rgba(27, 30, 35, 0.78);
 }
 
 .sessionItem {
   display: grid;
-  grid-template-columns: 10px minmax(0, 1fr) 24px;
+  grid-template-columns: 8px minmax(0, 1fr) 22px;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   width: 100%;
-  min-height: 58px;
-  padding: 8px 8px 8px 10px;
+  min-height: 46px;
+  padding: 7px 7px 7px 9px;
   text-align: left;
   cursor: pointer;
 }
 
 .sessionItem.active {
-  border-color: rgba(242, 184, 75, 0.52);
-  background: #242219;
+  border-color: rgba(216, 166, 79, 0.45);
+  background: #211f18;
 }
 
 .statusDot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--accent-2);
 }
@@ -238,7 +270,7 @@ button {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
 }
 
 .sessionTitle,
@@ -246,7 +278,8 @@ button {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 13px;
+  font-size: 12px;
+  line-height: 1.25;
 }
 
 .sessionPath,
@@ -254,14 +287,15 @@ button {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: 10.5px;
+  line-height: 1.25;
 }
 
 .closeSession {
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   color: var(--muted);
   border-radius: 4px;
 }
@@ -275,20 +309,20 @@ button {
 
 .projectItem {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 34px;
+  grid-template-columns: minmax(0, 1fr) 30px;
   align-items: center;
   gap: 4px;
-  padding: 5px;
+  padding: 4px;
 }
 
 .projectLaunch {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr);
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
-  min-height: 44px;
-  padding: 6px;
+  min-height: 36px;
+  padding: 5px;
   border: 0;
   background: transparent;
   text-align: left;
@@ -299,18 +333,18 @@ button {
 .settingsPanel {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .projectForm {
-  padding-top: 12px;
+  padding-top: 8px;
 }
 
 .settingsPanel {
   border: 1px solid var(--line);
-  border-radius: 7px;
-  background: rgba(29, 34, 41, 0.72);
-  padding: 10px;
+  border-radius: var(--radius);
+  background: rgba(27, 30, 35, 0.72);
+  padding: 8px;
 }
 
 .settingsPanel label {
@@ -327,14 +361,15 @@ button {
 .projectForm input,
 .settingsPanel input {
   width: 100%;
-  height: 34px;
+  height: 30px;
   min-width: 0;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: #111419;
   color: var(--text);
-  padding: 0 10px;
+  padding: 0 9px;
   outline: none;
+  font-size: 12px;
 }
 
 .projectForm input:focus,
@@ -344,31 +379,32 @@ button {
 
 .pathInputRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(0, 1fr) 32px;
   gap: 6px;
 }
 
 .workspace {
   position: relative;
   display: grid;
-  grid-template-rows: 78px minmax(0, 1fr);
+  grid-template-rows: 56px minmax(0, 1fr);
   min-width: 0;
   min-height: 0;
-  padding: 18px 18px 18px 20px;
+  padding: 16px;
 }
 
 .topBar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 260px;
+  gap: 230px;
   min-width: 0;
 }
 
 .eyebrow {
-  margin-bottom: 4px;
-  font-size: 11px;
-  font-weight: 800;
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
@@ -378,9 +414,10 @@ h1 {
   max-width: 760px;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 24px;
-  line-height: 1.15;
+  font-size: 18px;
+  line-height: 1.18;
   letter-spacing: 0;
+  font-weight: 720;
 }
 
 .errorPill {
@@ -389,10 +426,10 @@ h1 {
   white-space: nowrap;
   text-overflow: ellipsis;
   border: 1px solid rgba(255, 107, 122, 0.42);
-  border-radius: 6px;
+  border-radius: var(--radius);
   background: rgba(255, 107, 122, 0.12);
   color: #ffc7cd;
-  padding: 8px 10px;
+  padding: 6px 9px;
   font-size: 12px;
 }
 
@@ -400,41 +437,42 @@ h1 {
   min-width: 0;
   min-height: 0;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius);
   background: var(--terminal);
-  padding: 10px;
+  padding: 8px;
   overflow: hidden;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.02);
 }
 
 .usageOverlay {
   position: absolute;
-  top: 18px;
-  right: 18px;
+  top: 16px;
+  right: 16px;
   z-index: 5;
-  width: min(300px, calc(100vw - 36px));
-  border: 1px solid rgba(242, 184, 75, 0.42);
-  border-radius: 7px;
+  width: min(278px, calc(100vw - 32px));
+  border: 1px solid rgba(216, 166, 79, 0.36);
+  border-radius: var(--radius);
   background: rgba(20, 22, 26, 0.96);
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
 }
 
 .usageOverlay.expanded {
-  width: min(380px, calc(100vw - 36px));
+  width: min(360px, calc(100vw - 32px));
 }
 
 .usageHeader {
   display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto 16px;
+  grid-template-columns: 16px minmax(0, 1fr) auto 14px;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
-  min-height: 40px;
+  min-height: 34px;
   border: 0;
   background: transparent;
-  padding: 0 10px;
+  padding: 0 9px;
   text-align: left;
   cursor: pointer;
+  font-size: 12px;
 }
 
 .usageHeader strong {
@@ -443,24 +481,24 @@ h1 {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--accent);
-  font-size: 12px;
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
 
 .usageDetails {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   border-top: 1px solid var(--line);
-  padding: 10px;
+  padding: 8px;
 }
 
 .usageTools {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 36px;
+  grid-template-columns: minmax(0, 1fr) 32px;
   align-items: center;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .usageTools span {
@@ -473,11 +511,11 @@ h1 {
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   border: 1px solid var(--line);
-  border-radius: 6px;
-  background: rgba(29, 34, 41, 0.68);
-  padding: 8px;
+  border-radius: var(--radius);
+  background: rgba(27, 30, 35, 0.68);
+  padding: 7px;
 }
 
 .usageRow.ok {
@@ -490,7 +528,7 @@ h1 {
   min-width: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
 }
 
 .usageRowTop span,
@@ -500,7 +538,7 @@ h1 {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--soft);
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .usageRowTop strong {
@@ -510,7 +548,7 @@ h1 {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--text);
-  font-size: 13px;
+  font-size: 12.5px;
   font-variant-numeric: tabular-nums;
 }
 
@@ -519,7 +557,7 @@ h1 {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 11px;
+  font-size: 10.5px;
   font-variant-numeric: tabular-nums;
 }
 

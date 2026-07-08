@@ -8,10 +8,32 @@ import { refreshUsage } from "./usageService.js";
 import { addProject, removeProject } from "../shared/projectStore.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const appIconPath = path.join(__dirname, "../../claudelogo.png");
 
 let mainWindow;
 let configStore;
 let sessionManager;
+
+function isClaudeNewlineShortcut(input) {
+  return (
+    input.type === "keyDown" &&
+    input.control === true &&
+    input.alt !== true &&
+    input.meta !== true &&
+    (input.key === "Enter" || input.code === "Enter" || input.keyCode === 13)
+  );
+}
+
+function registerWindowShortcuts(window) {
+  window.webContents.on("before-input-event", (event, input) => {
+    if (!isClaudeNewlineShortcut(input)) {
+      return;
+    }
+
+    event.preventDefault();
+    window.webContents.send("terminal:claude-newline-shortcut");
+  });
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -20,6 +42,7 @@ function createWindow() {
     minWidth: 980,
     minHeight: 620,
     title: "Claude Terminal Manager",
+    icon: appIconPath,
     backgroundColor: "#101215",
     webPreferences: {
       preload: path.join(__dirname, "../preload/preload.cjs"),
@@ -27,6 +50,7 @@ function createWindow() {
       nodeIntegration: false
     }
   });
+  registerWindowShortcuts(mainWindow);
 
   if (process.env.VITE_DEV_SERVER_URL) {
     mainWindow.loadURL(process.env.VITE_DEV_SERVER_URL);
