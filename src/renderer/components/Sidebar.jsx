@@ -1,5 +1,6 @@
 import { FolderPlus, Play, Plus, RefreshCw, Save, Settings, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { terminalApi } from "../terminalApi.js";
 
 export default function Sidebar({
   config,
@@ -21,7 +22,7 @@ export default function Sidebar({
   const defaultCommand = config?.defaultCommand || "claude";
 
   async function chooseProjectDirectory() {
-    const cwd = await window.terminalManager.pickDirectory();
+    const cwd = await terminalApi.pickDirectory();
     if (cwd) {
       setDraft((value) => ({ ...value, cwd, name: value.name || cwd.split(/[\\/]/).filter(Boolean).at(-1) || cwd }));
     }
@@ -36,7 +37,7 @@ export default function Sidebar({
   function openSettings() {
     setSettingsDraft({
       defaultCommand,
-      usageRefreshSeconds: config?.usageRefreshSeconds || 60,
+      usageRefreshSeconds: config?.usageRefreshSeconds || 600,
       fiveHour: config?.claudeUsageCommands?.fiveHour || "",
       week: config?.claudeUsageCommands?.week || ""
     });

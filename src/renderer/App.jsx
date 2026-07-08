@@ -3,8 +3,9 @@ import { addSessionState, removeSessionState, selectSessionState } from "../shar
 import Sidebar from "./components/Sidebar.jsx";
 import TerminalPane from "./components/TerminalPane.jsx";
 import UsageOverlay from "./components/UsageOverlay.jsx";
+import { terminalApi } from "./terminalApi.js";
 
-const api = window.terminalManager;
+const api = terminalApi;
 
 export default function App() {
   const [config, setConfig] = useState(null);

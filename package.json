@@ -14,9 +14,13 @@
     "build": "vite build",
     "dist": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 portable",
     "dist:dir": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/package-windows.ps1 dir",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
     "test": "vitest"
   },
   "dependencies": {
+    "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/plugin-dialog": "^2.7.1",
     "@vitejs/plugin-react": "^5.1.1",
     "@xterm/addon-fit": "^0.10.0",
     "@xterm/xterm": "^5.5.0",
@@ -28,6 +32,7 @@
     "vite": "^7.2.4"
   },
   "devDependencies": {
+    "@tauri-apps/cli": "^2.11.4",
     "concurrently": "^9.2.1",
     "cross-env": "^7.0.3",
     "electron": "^33.4.11",

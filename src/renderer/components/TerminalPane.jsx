@@ -1,6 +1,7 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
 import { useEffect, useRef } from "react";
+import { terminalApi } from "../terminalApi.js";
 import { copyTerminalSelection, shouldCopyTerminalSelection } from "../terminalClipboard.js";
 import { CLAUDE_NEWLINE_SEQUENCE, shouldInsertClaudeNewline } from "../terminalKeys.js";
 
@@ -15,7 +16,7 @@ export default function TerminalPane({ session }) {
       return undefined;
     }
 
-    const clipboard = { writeText: window.terminalManager.writeClipboardText };
+    const clipboard = { writeText: terminalApi.writeClipboardText };
     let terminal;
     const copySelectedText = () => copyTerminalSelection(terminal.getSelection(), clipboard);
 
@@ -29,7 +30,7 @@ export default function TerminalPane({ session }) {
 
         if (shouldInsertClaudeNewline(event)) {
           if (activeSessionIdRef.current) {
-            window.terminalManager.writeTerminal(activeSessionIdRef.current, CLAUDE_NEWLINE_SEQUENCE);
+            terminalApi.writeTerminal(activeSessionIdRef.current, CLAUDE_NEWLINE_SEQUENCE);
           }
           event.preventDefault();
           return false;
@@ -64,18 +65,18 @@ export default function TerminalPane({ session }) {
 
     const inputDispose = terminal.onData((data) => {
       if (activeSessionIdRef.current) {
-        window.terminalManager.writeTerminal(activeSessionIdRef.current, data);
+        terminalApi.writeTerminal(activeSessionIdRef.current, data);
       }
     });
 
-    const unsubscribe = window.terminalManager.onTerminalData(({ sessionId, data }) => {
+    const unsubscribe = terminalApi.onTerminalData(({ sessionId, data }) => {
       if (sessionId === activeSessionIdRef.current) {
         terminal.write(data);
       }
     });
-    const unsubscribeClaudeNewline = window.terminalManager.onClaudeNewlineShortcut(() => {
+    const unsubscribeClaudeNewline = terminalApi.onClaudeNewlineShortcut(() => {
       if (activeSessionIdRef.current) {
-        window.terminalManager.writeTerminal(activeSessionIdRef.current, CLAUDE_NEWLINE_SEQUENCE);
+        terminalApi.writeTerminal(activeSessionIdRef.current, CLAUDE_NEWLINE_SEQUENCE);
         terminal.focus();
       }
     });
@@ -83,7 +84,7 @@ export default function TerminalPane({ session }) {
     const resizeObserver = new ResizeObserver(() => {
       fitAddon.fit();
       if (activeSessionIdRef.current) {
-        window.terminalManager.resizeTerminal(activeSessionIdRef.current, terminal.cols, terminal.rows);
+        terminalApi.resizeTerminal(activeSessionIdRef.current, terminal.cols, terminal.rows);
       }
     });
     resizeObserver.observe(hostRef.current);
@@ -124,7 +125,7 @@ export default function TerminalPane({ session }) {
     terminal.writeln(session.cwd);
     terminal.writeln("");
     fitRef.current?.fit();
-    window.terminalManager.resizeTerminal(session.id, terminal.cols, terminal.rows);
+    terminalApi.resizeTerminal(session.id, terminal.cols, terminal.rows);
     window.requestAnimationFrame(() => {
       terminal.focus();
     });
