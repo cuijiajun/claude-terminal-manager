@@ -82,6 +82,15 @@ fn close_session(state: State<'_, AppState>, session_id: String) -> Result<bool,
 }
 
 #[tauri::command]
+fn rename_session(
+    state: State<'_, AppState>,
+    session_id: String,
+    title: String,
+) -> Result<Option<TerminalSession>, String> {
+    state.terminals.rename(&session_id, &title)
+}
+
+#[tauri::command]
 async fn refresh_usage(state: State<'_, AppState>) -> Result<UsageSummary, String> {
     let config = state.config.load();
     tauri::async_runtime::spawn_blocking(move || usage::refresh_usage(&config))
@@ -112,6 +121,7 @@ pub fn run() {
             write_terminal,
             resize_terminal,
             close_session,
+            rename_session,
             refresh_usage
         ])
         .run(tauri::generate_context!())

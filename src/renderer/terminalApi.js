@@ -30,6 +30,7 @@ export const terminalApi = {
   listSessions: () => invoke("list_sessions"),
   createSession: (input) => invoke("create_session", { input }),
   closeSession: (sessionId) => invoke("close_session", { sessionId }),
+  renameSession: (sessionId, title) => invoke("rename_session", { sessionId, title }),
   writeTerminal: (sessionId, data) => invoke("write_terminal", { sessionId, data }),
   resizeTerminal: (sessionId, cols, rows) => invoke("resize_terminal", { sessionId, cols, rows }),
   writeClipboardText: (text) => navigator.clipboard?.writeText(text),

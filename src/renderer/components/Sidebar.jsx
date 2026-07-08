@@ -1,5 +1,5 @@
-import { FolderPlus, Play, Plus, RefreshCw, Save, Settings, Trash2, X } from "lucide-react";
-import { useState } from "react";
+import { FolderPlus, Pencil, Play, Plus, RefreshCw, Save, Settings, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
 import { terminalApi } from "../terminalApi.js";
 
 export default function Sidebar({
@@ -8,6 +8,7 @@ export default function Sidebar({
   selectedSessionId,
   onSelectSession,
   onCloseSession,
+  onRenameSession,
   onCreateTemporarySession,
   onCreateSession,
   onAddProject,
@@ -18,6 +19,9 @@ export default function Sidebar({
   const [draft, setDraft] = useState({ name: "", cwd: "", command: "" });
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsDraft, setSettingsDraft] = useState(null);
+  const [renamingSession, setRenamingSession] = useState(null);
+  const renameCommittedRef = useRef(false);
+  const renameCancelledRef = useRef(false);
   const projects = config?.projects || [];
   const defaultCommand = config?.defaultCommand || "claude";
 
@@ -55,6 +59,59 @@ export default function Sidebar({
       }
     });
     setSettingsOpen(false);
+  }
+
+  function selectSessionFromKeyboard(event, sessionId) {
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
+
+    event.preventDefault();
+    onSelectSession(sessionId);
+  }
+
+  function startRenameSession(event, session) {
+    event.stopPropagation();
+    renameCommittedRef.current = false;
+    renameCancelledRef.current = false;
+    setRenamingSession({ id: session.id, title: session.title });
+  }
+
+  async function finishRenameSession(session, title) {
+    if (renameCancelledRef.current || renameCommittedRef.current) {
+      return;
+    }
+
+    const nextTitle = title.trim();
+    if (!nextTitle || nextTitle === session.title) {
+      setRenamingSession(null);
+      return;
+    }
+
+    renameCommittedRef.current = true;
+    try {
+      await onRenameSession(session.id, nextTitle);
+      setRenamingSession(null);
+    } catch {
+      renameCommittedRef.current = false;
+    }
+  }
+
+  async function submitRenameSession(event, session) {
+    event.preventDefault();
+    event.stopPropagation();
+    await finishRenameSession(session, renamingSession?.title || "");
+  }
+
+  function cancelRenameSession(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    renameCancelledRef.current = true;
+    setRenamingSession(null);
   }
 
   return (
@@ -125,29 +182,76 @@ export default function Sidebar({
         <div className="sectionTitle">Claude 会话</div>
         <div className="sessionList">
           {sessions.length === 0 ? <div className="emptyState">还没有打开的窗口</div> : null}
-          {sessions.map((session) => (
-            <button
-              key={session.id}
-              className={`sessionItem ${session.id === selectedSessionId ? "active" : ""}`}
-              onClick={() => onSelectSession(session.id)}
-            >
-              <span className={`statusDot ${session.status}`} />
-              <span className="sessionMeta">
-                <span className="sessionTitle">{session.title}</span>
-                <span className="sessionPath">{session.cwd}</span>
-              </span>
-              <span
-                className="closeSession"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onCloseSession(session.id);
+          {sessions.map((session) => {
+            const isRenaming = renamingSession?.id === session.id;
+
+            return (
+              <div
+                key={session.id}
+                className={`sessionItem ${session.id === selectedSessionId ? "active" : ""}`}
+                onClick={() => {
+                  if (!isRenaming) {
+                    onSelectSession(session.id);
+                  }
                 }}
-                title="关闭会话"
+                onKeyDown={(event) => {
+                  if (!isRenaming) {
+                    selectSessionFromKeyboard(event, session.id);
+                  }
+                }}
+                role="button"
+                tabIndex={isRenaming ? -1 : 0}
               >
-                <X size={14} />
-              </span>
-            </button>
-          ))}
+                <span className={`statusDot ${session.status}`} />
+                <span className="sessionMeta">
+                  {isRenaming ? (
+                    <form
+                      className="sessionRenameForm"
+                      onClick={(event) => event.stopPropagation()}
+                      onSubmit={(event) => submitRenameSession(event, session)}
+                    >
+                      <input
+                        autoFocus
+                        className="sessionRenameInput"
+                        value={renamingSession.title}
+                        onBlur={(event) => finishRenameSession(session, event.target.value)}
+                        onChange={(event) =>
+                          setRenamingSession((value) => (value ? { ...value, title: event.target.value } : value))
+                        }
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") {
+                            cancelRenameSession(event);
+                          }
+                        }}
+                      />
+                    </form>
+                  ) : (
+                    <span className="sessionTitle">{session.title}</span>
+                  )}
+                  <span className="sessionPath">{session.cwd}</span>
+                </span>
+                <button
+                  className="sessionTool"
+                  type="button"
+                  onClick={(event) => startRenameSession(event, session)}
+                  title="重命名会话"
+                >
+                  <Pencil size={13} />
+                </button>
+                <button
+                  className="sessionTool"
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onCloseSession(session.id);
+                  }}
+                  title="关闭会话"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            );
+          })}
         </div>
       </section>
 

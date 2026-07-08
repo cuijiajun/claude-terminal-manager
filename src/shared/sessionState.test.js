@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addSessionState, removeSessionState, selectSessionState } from "./sessionState.js";
+import { addSessionState, removeSessionState, renameSessionState, selectSessionState } from "./sessionState.js";
 
 describe("sessionState", () => {
   it("adds a session and selects it", () => {
@@ -43,5 +43,20 @@ describe("sessionState", () => {
 
     expect(state.sessions.map((session) => session.id)).toEqual(["s1", "s3"]);
     expect(state.selectedSessionId).toBe("s3");
+  });
+
+  it("renames an existing session without changing selection", () => {
+    const state = renameSessionState(
+      {
+        sessions: [{ id: "s1", title: "Old" }, { id: "s2", title: "Other" }],
+        selectedSessionId: "s1"
+      },
+      "s1",
+      "New"
+    );
+
+    expect(state.sessions[0].title).toBe("New");
+    expect(state.sessions[1].title).toBe("Other");
+    expect(state.selectedSessionId).toBe("s1");
   });
 });

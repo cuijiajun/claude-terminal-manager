@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { addSessionState, removeSessionState, selectSessionState } from "../shared/sessionState.js";
+import { addSessionState, removeSessionState, renameSessionState, selectSessionState } from "../shared/sessionState.js";
 import Sidebar from "./components/Sidebar.jsx";
 import TerminalPane from "./components/TerminalPane.jsx";
 import UsageOverlay from "./components/UsageOverlay.jsx";
@@ -89,6 +89,19 @@ export default function App() {
     setSessionState((state) => removeSessionState(state, sessionId));
   }
 
+  async function renameSession(sessionId, title) {
+    try {
+      setError("");
+      const session = await api.renameSession(sessionId, title);
+      if (session) {
+        setSessionState((state) => renameSessionState(state, sessionId, session.title));
+      }
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
+  }
+
   return (
     <div className="appShell">
       <Sidebar
@@ -97,6 +110,7 @@ export default function App() {
         selectedSessionId={sessionState.selectedSessionId}
         onSelectSession={(sessionId) => setSessionState((state) => selectSessionState(state, sessionId))}
         onCloseSession={closeSession}
+        onRenameSession={renameSession}
         onCreateTemporarySession={createTemporarySession}
         onCreateSession={createSession}
         onAddProject={addProject}

@@ -200,6 +200,18 @@ impl TerminalManager {
             .map_err(|error| error.to_string())
     }
 
+    pub fn rename(&self, session_id: &str, title: &str) -> Result<Option<TerminalSession>, String> {
+        let title = normalize_session_title(title)?;
+        let sessions = self.sessions.lock().expect("terminal sessions lock poisoned");
+        let Some(entry) = sessions.get(session_id) else {
+            return Ok(None);
+        };
+
+        let mut session = entry.session.lock().expect("terminal session lock poisoned");
+        session.title = title;
+        Ok(Some(session.clone()))
+    }
+
     pub fn close(&self, session_id: &str) -> Result<bool, String> {
         let Some(entry) = self
             .sessions
@@ -218,6 +230,14 @@ impl TerminalManager {
             .map_err(|error| error.to_string())?;
         Ok(true)
     }
+}
+
+fn normalize_session_title(title: &str) -> Result<String, String> {
+    let title = title.trim();
+    if title.is_empty() {
+        return Err("Session title is required".to_string());
+    }
+    Ok(title.to_string())
 }
 
 fn line_ending() -> &'static str {
@@ -246,5 +266,11 @@ mod tests {
         let manager = TerminalManager::new("cmd.exe".to_string());
 
         assert!(manager.list_sessions().is_empty());
+    }
+
+    #[test]
+    fn normalizes_session_title_for_rename() {
+        assert_eq!(normalize_session_title("  API server  ").unwrap(), "API server");
+        assert!(normalize_session_title("   ").is_err());
     }
 }

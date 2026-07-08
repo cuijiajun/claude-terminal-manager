@@ -38,3 +38,21 @@ export function removeSessionState(state, sessionId) {
     selectedSessionId: nextSelected
   };
 }
+
+export function renameSessionState(state, sessionId, title) {
+  const nextTitle = title?.trim();
+  if (!nextTitle) {
+    return state;
+  }
+
+  if (!state.sessions.some((session) => session.id === sessionId)) {
+    return state;
+  }
+
+  return {
+    ...state,
+    sessions: state.sessions.map((session) =>
+      session.id === sessionId ? { ...session, title: nextTitle } : session
+    )
+  };
+}
