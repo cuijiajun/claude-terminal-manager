@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, RefreshCw, TimerReset } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getUsageDisplay, getUsageRows } from "../../shared/usagePresentation.js";
 import { terminalApi } from "../terminalApi.js";
 
@@ -22,23 +22,37 @@ export default function UsageOverlay({ config }) {
   const [expanded, setExpanded] = useState(false);
   const [usage, setUsage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const refreshingRef = useRef(false);
 
   const intervalMs = useMemo(() => (config?.usageRefreshSeconds || 600) * 1000, [config?.usageRefreshSeconds]);
 
   async function refresh() {
+    if (refreshingRef.current) {
+      return;
+    }
+
+    refreshingRef.current = true;
     setLoading(true);
     try {
       setUsage(await terminalApi.refreshUsage());
     } finally {
+      refreshingRef.current = false;
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    refresh();
+    if (!config) {
+      return undefined;
+    }
+
+    const firstRefresh = window.setTimeout(refresh, 1500);
     const timer = window.setInterval(refresh, intervalMs);
-    return () => window.clearInterval(timer);
-  }, [intervalMs]);
+    return () => {
+      window.clearTimeout(firstRefresh);
+      window.clearInterval(timer);
+    };
+  }, [config, intervalMs]);
 
   const items = usage?.items || {};
   const rows = getUsageRows(items);

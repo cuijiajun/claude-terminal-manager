@@ -82,9 +82,11 @@ fn close_session(state: State<'_, AppState>, session_id: String) -> Result<bool,
 }
 
 #[tauri::command]
-fn refresh_usage(state: State<'_, AppState>) -> Result<UsageSummary, String> {
+async fn refresh_usage(state: State<'_, AppState>) -> Result<UsageSummary, String> {
     let config = state.config.load();
-    usage::refresh_usage(&config)
+    tauri::async_runtime::spawn_blocking(move || usage::refresh_usage(&config))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 pub fn run() {

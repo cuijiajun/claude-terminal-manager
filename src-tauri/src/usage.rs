@@ -120,6 +120,7 @@ fn run_usage_command(command: UsageCommand, timeout_ms: u64) -> UsageItem {
         cmd
     };
 
+    apply_hidden_console(&mut executable);
     executable.stdout(Stdio::piped()).stderr(Stdio::piped());
     let spawn_result = executable.spawn();
     let Ok(mut child) = spawn_result else {
@@ -181,6 +182,24 @@ fn run_usage_command(command: UsageCommand, timeout_ms: u64) -> UsageItem {
     }
 }
 
+#[cfg(windows)]
+fn apply_hidden_console(command: &mut Command) {
+    use std::os::windows::process::CommandExt;
+
+    command.creation_flags(hidden_console_creation_flags());
+}
+
+#[cfg(not(windows))]
+fn apply_hidden_console(_command: &mut Command) {}
+
+fn hidden_console_creation_flags() -> u32 {
+    if cfg!(windows) {
+        0x08000000
+    } else {
+        0
+    }
+}
+
 fn parse_json_or_text(raw: &str) -> Option<Value> {
     if raw.is_empty() {
         return None;
@@ -191,6 +210,15 @@ fn parse_json_or_text(raw: &str) -> Option<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn windows_usage_commands_run_without_a_console_window() {
+        if cfg!(windows) {
+            assert_eq!(hidden_console_creation_flags(), 0x08000000);
+        } else {
+            assert_eq!(hidden_console_creation_flags(), 0);
+        }
+    }
 
     #[test]
     fn builds_ccusage_and_custom_claude_commands() {
