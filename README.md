@@ -1,8 +1,8 @@
 # Claude Terminal Manager
 
-Claude Terminal Manager 是一个本地桌面工具，用来集中管理多个 Claude Code 终端会话。左侧保存常用项目，右侧显示终端窗口，右上角显示 `ccusage` / Claude 用量。
+Claude Terminal Manager 是一个 Tauri 本地桌面工具，用来集中管理多个 Claude Code 终端会话。左侧保存常用项目，右侧显示终端窗口，右上角显示 `ccusage` / Claude 用量。
 
-当前推荐使用 **Tauri 小包版**。Electron 版本仍保留在仓库中，方便回退和对比。
+项目当前只保留 Tauri 小包版。
 
 ## 功能
 
@@ -48,15 +48,13 @@ ccusage --version
 npm install
 ```
 
-## Tauri 小包版
-
-开发启动：
+## 开发启动
 
 ```powershell
-npm run tauri:dev
+npm run dev
 ```
 
-打包：
+## 打包
 
 ```powershell
 npm run tauri:build
@@ -76,25 +74,7 @@ claude-terminal-manager.exe                    约 9.24 MB
 Claude Terminal Manager_0.1.0_x64-setup.exe   约 2.10 MB
 ```
 
-Tauri 版不内置 Chromium，因此包体积比 Electron 版小很多。Windows 使用系统 WebView2，macOS 使用系统 WebKit。
-
-## Electron 旧版
-
-Electron 版本仍可运行：
-
-```powershell
-npm run dev
-npm run build
-npm start
-```
-
-Electron 打包：
-
-```powershell
-npm run dist
-```
-
-Electron portable exe 会非常大，因为包含 Electron / Chromium 运行时。当前不推荐作为发布包。
+Tauri 不内置 Chromium。Windows 使用系统 WebView2，macOS 使用系统 WebKit，所以安装包可以控制在几 MB 到十几 MB。
 
 ## 使用说明
 
@@ -134,7 +114,7 @@ Electron portable exe 会非常大，因为包含 Electron / Chromium 运行时�
 
 ## 配置文件
 
-Tauri 版配置保存在系统应用配置目录下的：
+配置保存在系统应用配置目录下的：
 
 ```text
 config.json
@@ -167,7 +147,7 @@ config.json
 
 ## 测试和验证
 
-前端 / Electron 旧逻辑测试：
+前端测试：
 
 ```powershell
 npm test -- --run
@@ -181,7 +161,7 @@ cd src-tauri
 cargo test
 ```
 
-完整 Tauri 打包验证：
+完整打包验证：
 
 ```powershell
 npm run tauri:build
@@ -191,21 +171,15 @@ npm run tauri:build
 
 ```text
 src/
-  main/        Electron 旧版主进程
-  preload/     Electron 旧版安全桥接
-  renderer/    React UI、xterm 终端、运行时适配层
+  renderer/    React UI、xterm 终端、Tauri API 适配
   shared/      共享展示和状态逻辑
 src-tauri/
   src/         Tauri / Rust 后端、PTY、配置、用量命令
   icons/       Tauri 图标集
   capabilities/Tauri 权限配置
-scripts/
-  package-windows.ps1
 ```
 
 ## 发布建议
-
-优先发布 Tauri 小包版：
 
 ```powershell
 npm test -- --run
@@ -215,7 +189,7 @@ cd ..
 npm run tauri:build
 git status
 git add .
-git commit -m "feat: add tauri small package build"
+git commit -m "chore: keep tauri-only app"
 git push origin main
 ```
 
@@ -226,10 +200,6 @@ src-tauri/target/release/bundle/nsis/Claude Terminal Manager_0.1.0_x64-setup.exe
 ```
 
 ## 常见问题
-
-### 包为什么比 Electron 小很多？
-
-Tauri 不打包 Chromium。Windows 依赖系统 WebView2，macOS 依赖系统 WebKit，所以安装包可以控制在几 MB 到十几 MB。
 
 ### Usage 显示 Failed
 
