@@ -59,7 +59,8 @@ body {
 }
 
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -186,13 +187,14 @@ button {
 }
 
 .sideSection:first-of-type {
-  flex: 1;
+  flex: 1 1 auto;
 }
 
 .projectsSection {
-  flex: 1.25;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
+  margin-top: auto;
 }
 
 .sectionTitle {
@@ -239,7 +241,7 @@ button {
 
 .sessionItem {
   display: grid;
-  grid-template-columns: 8px minmax(0, 1fr) 22px 22px;
+  grid-template-columns: 8px minmax(0, 1fr) 22px 22px 22px;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -332,6 +334,69 @@ button {
 .iconButton:hover,
 .primaryAction:hover,
 .secondaryAction:hover {
+  filter: brightness(1.12);
+}
+
+.closeConfirmPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid rgba(255, 107, 122, 0.36);
+  border-radius: var(--radius);
+  background: rgba(48, 24, 29, 0.86);
+  padding: 8px;
+}
+
+.closeConfirmText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.closeConfirmText strong {
+  color: #ffc7cd;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.closeConfirmText span {
+  overflow: hidden;
+  color: var(--soft);
+  font-size: 11px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.closeConfirmActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+.closeConfirmCancel,
+.closeConfirmDanger {
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.closeConfirmCancel {
+  background: rgba(27, 30, 35, 0.92);
+  color: var(--soft);
+}
+
+.closeConfirmDanger {
+  border-color: rgba(255, 107, 122, 0.48);
+  background: rgba(255, 107, 122, 0.18);
+  color: #ffc7cd;
+}
+
+.closeConfirmCancel:hover,
+.closeConfirmDanger:hover {
   filter: brightness(1.12);
 }
 
@@ -523,8 +588,9 @@ h1 {
 
 .usageTools {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 32px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  gap: 8px;
   color: var(--muted);
   font-size: 11px;
 }
@@ -533,6 +599,34 @@ h1 {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.usageControls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.usageRefreshSelect {
+  width: 78px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel-2);
+  color: var(--soft);
+  cursor: pointer;
+  outline: none;
+  padding: 0 6px;
+  font-size: 11px;
+}
+
+.usageRefreshSelect:focus {
+  border-color: rgba(216, 166, 79, 0.58);
+}
+
+.usageRefreshSelect:disabled {
+  opacity: 0.55;
+  cursor: wait;
 }
 
 .usageRow {

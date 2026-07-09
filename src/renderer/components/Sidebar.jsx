@@ -1,5 +1,6 @@
-import { FolderPlus, Pencil, Play, Plus, RefreshCw, Save, Settings, Trash2, X } from "lucide-react";
+import { FolderOpen, FolderPlus, Pencil, Play, Plus, RefreshCw, Save, Settings, Trash2, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { DEFAULT_CONFIG } from "../../shared/defaults.js";
 import { terminalApi } from "../terminalApi.js";
 
 export default function Sidebar({
@@ -9,6 +10,7 @@ export default function Sidebar({
   onSelectSession,
   onCloseSession,
   onRenameSession,
+  onOpenSessionDirectory,
   onCreateTemporarySession,
   onCreateSession,
   onAddProject,
@@ -20,10 +22,11 @@ export default function Sidebar({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsDraft, setSettingsDraft] = useState(null);
   const [renamingSession, setRenamingSession] = useState(null);
+  const [pendingCloseSession, setPendingCloseSession] = useState(null);
   const renameCommittedRef = useRef(false);
   const renameCancelledRef = useRef(false);
   const projects = config?.projects || [];
-  const defaultCommand = config?.defaultCommand || "claude";
+  const defaultCommand = config?.defaultCommand || DEFAULT_CONFIG.defaultCommand;
 
   async function chooseProjectDirectory() {
     const cwd = await terminalApi.pickDirectory();
@@ -112,6 +115,28 @@ export default function Sidebar({
     event.stopPropagation();
     renameCancelledRef.current = true;
     setRenamingSession(null);
+  }
+
+  function confirmCloseSession(event, session) {
+    event.preventDefault();
+    event.stopPropagation();
+    setPendingCloseSession(session);
+  }
+
+  async function closePendingSession() {
+    if (!pendingCloseSession) {
+      return;
+    }
+
+    const sessionId = pendingCloseSession.id;
+    setPendingCloseSession(null);
+    await onCloseSession(sessionId);
+  }
+
+  function openSessionDirectory(event, session) {
+    event.preventDefault();
+    event.stopPropagation();
+    onOpenSessionDirectory(session.cwd);
   }
 
   return (
@@ -241,10 +266,15 @@ export default function Sidebar({
                 <button
                   className="sessionTool"
                   type="button"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    onCloseSession(session.id);
-                  }}
+                  onClick={(event) => openSessionDirectory(event, session)}
+                  title="打开文件夹"
+                >
+                  <FolderOpen size={13} />
+                </button>
+                <button
+                  className="sessionTool"
+                  type="button"
+                  onClick={(event) => confirmCloseSession(event, session)}
                   title="关闭会话"
                 >
                   <X size={14} />
@@ -254,6 +284,23 @@ export default function Sidebar({
           })}
         </div>
       </section>
+
+      {pendingCloseSession ? (
+        <div className="closeConfirmPanel" role="dialog" aria-label="关闭会话确认">
+          <div className="closeConfirmText">
+            <strong>关闭会话？</strong>
+            <span>{pendingCloseSession.title}</span>
+          </div>
+          <div className="closeConfirmActions">
+            <button className="closeConfirmCancel" type="button" onClick={() => setPendingCloseSession(null)}>
+              取消
+            </button>
+            <button className="closeConfirmDanger" type="button" onClick={closePendingSession}>
+              确认关闭
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       <section className="sideSection projectsSection">
         <div className="sectionTitle">常用项目</div>

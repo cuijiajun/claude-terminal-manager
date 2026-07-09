@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { addSessionState, removeSessionState, renameSessionState, selectSessionState } from "../shared/sessionState.js";
+import { DEFAULT_CONFIG } from "../shared/defaults.js";
 import Sidebar from "./components/Sidebar.jsx";
 import TerminalPane from "./components/TerminalPane.jsx";
 import UsageOverlay from "./components/UsageOverlay.jsx";
@@ -65,7 +66,7 @@ export default function App() {
     await createSession({
       title: cwd.split(/[\\/]/).filter(Boolean).at(-1) || cwd,
       cwd,
-      command: config?.defaultCommand || "claude"
+      command: config?.defaultCommand || DEFAULT_CONFIG.defaultCommand
     });
   }
 
@@ -102,6 +103,15 @@ export default function App() {
     }
   }
 
+  async function openSessionDirectory(path) {
+    try {
+      setError("");
+      await api.openDirectory(path);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   return (
     <div className="appShell">
       <Sidebar
@@ -111,6 +121,7 @@ export default function App() {
         onSelectSession={(sessionId) => setSessionState((state) => selectSessionState(state, sessionId))}
         onCloseSession={closeSession}
         onRenameSession={renameSession}
+        onOpenSessionDirectory={openSessionDirectory}
         onCreateTemporarySession={createTemporarySession}
         onCreateSession={createSession}
         onAddProject={addProject}
@@ -127,7 +138,7 @@ export default function App() {
           {error ? <div className="errorPill">{error}</div> : null}
         </div>
         <TerminalPane session={selectedSession} />
-        <UsageOverlay config={config} />
+        <UsageOverlay config={config} onUpdateConfig={updateConfig} />
       </main>
     </div>
   );

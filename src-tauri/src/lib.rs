@@ -2,7 +2,10 @@ mod config;
 mod terminal;
 mod usage;
 
-use std::path::PathBuf;
+use std::{
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 use config::{add_project_to_config, remove_project_from_config, AppConfig, ConfigPatch, ConfigStore, ProjectInput};
 use tauri::{AppHandle, Manager, State};
@@ -91,6 +94,21 @@ fn rename_session(
 }
 
 #[tauri::command]
+fn open_directory(path: String) -> Result<(), String> {
+    let path = PathBuf::from(path.trim());
+    if !path.is_dir() {
+        return Err("Directory does not exist".to_string());
+    }
+
+    let (program, args) = file_browser_command(path.as_path());
+    Command::new(program)
+        .args(args)
+        .spawn()
+        .map_err(|error| error.to_string())?;
+    Ok(())
+}
+
+#[tauri::command]
 async fn refresh_usage(state: State<'_, AppState>) -> Result<UsageSummary, String> {
     let config = state.config.load();
     tauri::async_runtime::spawn_blocking(move || usage::refresh_usage(&config))
@@ -122,8 +140,39 @@ pub fn run() {
             resize_terminal,
             close_session,
             rename_session,
+            open_directory,
             refresh_usage
         ])
         .run(tauri::generate_context!())
         .expect("error while running Claude Terminal Manager");
+}
+
+fn file_browser_command(path: &Path) -> (&'static str, Vec<String>) {
+    if cfg!(target_os = "windows") {
+        ("explorer", vec![path.to_string_lossy().to_string()])
+    } else if cfg!(target_os = "macos") {
+        ("open", vec![path.to_string_lossy().to_string()])
+    } else {
+        ("xdg-open", vec![path.to_string_lossy().to_string()])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn file_browser_command_uses_platform_launcher() {
+        let path = PathBuf::from("E:\\app");
+        let (program, args) = file_browser_command(path.as_path());
+
+        if cfg!(target_os = "windows") {
+            assert_eq!(program, "explorer");
+        } else if cfg!(target_os = "macos") {
+            assert_eq!(program, "open");
+        } else {
+            assert_eq!(program, "xdg-open");
+        }
+        assert_eq!(args.len(), 1);
+    }
 }

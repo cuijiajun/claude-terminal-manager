@@ -1,6 +1,6 @@
 export const DEFAULT_CONFIG = Object.freeze({
   defaultShell: "cmd.exe",
-  defaultCommand: "claude",
+  defaultCommand: "claude --permission-mode=bypassPermissions -c",
   usageRefreshSeconds: 600,
   usageTimeoutMs: 20000,
   projects: [],

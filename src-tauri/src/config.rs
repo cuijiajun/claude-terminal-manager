@@ -7,6 +7,9 @@ use std::{
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
+const LEGACY_DEFAULT_COMMAND: &str = "claude";
+const DEFAULT_COMMAND: &str = "claude --permission-mode=bypassPermissions -c";
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ClaudeUsageCommands {
@@ -97,7 +100,7 @@ pub fn default_shell() -> String {
 pub fn default_config() -> AppConfig {
     AppConfig {
         default_shell: default_shell(),
-        default_command: "claude".to_string(),
+        default_command: DEFAULT_COMMAND.to_string(),
         usage_refresh_seconds: 600,
         usage_timeout_ms: 20_000,
         projects: Vec::new(),
@@ -112,7 +115,7 @@ pub fn normalize_config(config: AppConfig) -> AppConfig {
     let defaults = default_config();
     AppConfig {
         default_shell: non_empty(config.default_shell, defaults.default_shell),
-        default_command: non_empty(config.default_command, defaults.default_command),
+        default_command: normalize_default_command(config.default_command, defaults.default_command),
         usage_refresh_seconds: if config.usage_refresh_seconds == 0 {
             defaults.usage_refresh_seconds
         } else {
@@ -165,7 +168,7 @@ pub fn add_project_to_config(mut config: AppConfig, input: ProjectInput) -> Resu
         .as_deref()
         .map(str::trim)
         .filter(|value| !value.is_empty())
-        .unwrap_or("claude")
+        .unwrap_or(DEFAULT_COMMAND)
         .to_string();
 
     config.projects.push(Project {
@@ -214,8 +217,17 @@ fn normalize_project(project: Project) -> Option<Project> {
         id: id.to_string(),
         name: name.to_string(),
         cwd: cwd.to_string(),
-        command: non_empty(project.command, "claude".to_string()),
+        command: normalize_default_command(project.command, DEFAULT_COMMAND.to_string()),
     })
+}
+
+fn normalize_default_command(value: String, fallback: String) -> String {
+    let trimmed = value.trim();
+    if trimmed.is_empty() || trimmed == LEGACY_DEFAULT_COMMAND {
+        fallback
+    } else {
+        trimmed.to_string()
+    }
 }
 
 fn non_empty(value: String, fallback: String) -> String {
@@ -235,10 +247,27 @@ mod tests {
     fn default_config_matches_small_terminal_manager_requirements() {
         let config = default_config();
 
-        assert_eq!(config.default_command, "claude");
+        assert_eq!(config.default_command, "claude --permission-mode=bypassPermissions -c");
         assert_eq!(config.usage_refresh_seconds, 600);
         assert_eq!(config.usage_timeout_ms, 20_000);
         assert!(config.projects.is_empty());
+    }
+
+    #[test]
+    fn migrates_legacy_default_command_to_bypass_mode() {
+        let config = normalize_config(AppConfig {
+            default_shell: "cmd.exe".to_string(),
+            default_command: "claude".to_string(),
+            usage_refresh_seconds: 600,
+            usage_timeout_ms: 20_000,
+            projects: Vec::new(),
+            claude_usage_commands: ClaudeUsageCommands {
+                five_hour: String::new(),
+                week: String::new(),
+            },
+        });
+
+        assert_eq!(config.default_command, "claude --permission-mode=bypassPermissions -c");
     }
 
     #[test]
@@ -274,7 +303,7 @@ mod tests {
         assert_eq!(config.usage_timeout_ms, 20_000);
         assert_eq!(config.projects.len(), 1);
         assert_eq!(config.projects[0].name, "demo");
-        assert_eq!(config.projects[0].command, "claude");
+        assert_eq!(config.projects[0].command, "claude --permission-mode=bypassPermissions -c");
         assert_eq!(config.claude_usage_commands.five_hour, "claude usage 5h");
     }
 
@@ -286,7 +315,7 @@ mod tests {
                 id: Some("project-fixed".to_string()),
                 name: "Demo".to_string(),
                 cwd: "C:/demo".to_string(),
-                command: Some("claude".to_string()),
+                command: Some("claude --permission-mode=bypassPermissions -c".to_string()),
             },
         )
         .expect("project should be added");

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addProject, removeProject } from "./projectStore.js";
 
 describe("projectStore", () => {
-  it("adds a trimmed project and defaults the command to claude", () => {
+  it("adds a trimmed project and defaults the command to bypass mode", () => {
     const result = addProject([], {
       name: "  Work App  ",
       cwd: "  E:\\myWorkspace\\work-app  ",
@@ -13,14 +13,14 @@ describe("projectStore", () => {
     expect(result[0]).toMatchObject({
       name: "Work App",
       cwd: "E:\\myWorkspace\\work-app",
-      command: "claude"
+      command: "claude --permission-mode=bypassPermissions -c"
     });
     expect(result[0].id).toEqual(expect.any(String));
   });
 
   it("removes a project without changing the remaining projects", () => {
     const projects = [
-      { id: "a", name: "A", cwd: "E:\\a", command: "claude" },
+      { id: "a", name: "A", cwd: "E:\\a", command: "claude --permission-mode=bypassPermissions -c" },
       { id: "b", name: "B", cwd: "E:\\b", command: "claude --continue" }
     ];
 

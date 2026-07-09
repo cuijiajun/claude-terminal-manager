@@ -3,6 +3,19 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { getUsageDisplay, getUsageRows } from "../../shared/usagePresentation.js";
 import { terminalApi } from "../terminalApi.js";
 
+export const USAGE_REFRESH_OPTIONS = [
+  { value: 60, label: "1分钟" },
+  { value: 300, label: "5分钟" },
+  { value: 600, label: "10分钟" },
+  { value: 1200, label: "20分钟" },
+  { value: 1800, label: "30分钟" }
+];
+
+function getRefreshSeconds(config) {
+  const seconds = Number(config?.usageRefreshSeconds) || 600;
+  return USAGE_REFRESH_OPTIONS.some((option) => option.value === seconds) ? seconds : 600;
+}
+
 function DetailRow({ row }) {
   return (
     <div className={`usageRow ${row.state}`} title={row.title}>
@@ -18,13 +31,15 @@ function DetailRow({ row }) {
   );
 }
 
-export default function UsageOverlay({ config }) {
+export default function UsageOverlay({ config, onUpdateConfig }) {
   const [expanded, setExpanded] = useState(false);
   const [usage, setUsage] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [savingInterval, setSavingInterval] = useState(false);
   const refreshingRef = useRef(false);
 
-  const intervalMs = useMemo(() => (config?.usageRefreshSeconds || 600) * 1000, [config?.usageRefreshSeconds]);
+  const refreshSeconds = useMemo(() => getRefreshSeconds(config), [config]);
+  const intervalMs = useMemo(() => refreshSeconds * 1000, [refreshSeconds]);
 
   async function refresh() {
     if (refreshingRef.current) {
@@ -54,6 +69,19 @@ export default function UsageOverlay({ config }) {
     };
   }, [config, intervalMs]);
 
+  async function updateRefreshInterval(event) {
+    if (!onUpdateConfig) {
+      return;
+    }
+
+    setSavingInterval(true);
+    try {
+      await onUpdateConfig({ usageRefreshSeconds: Number(event.target.value) });
+    } finally {
+      setSavingInterval(false);
+    }
+  }
+
   const items = usage?.items || {};
   const rows = getUsageRows(items);
   const headline = getUsageDisplay(items.today)?.value || "Waiting";
@@ -70,9 +98,24 @@ export default function UsageOverlay({ config }) {
         <div className="usageDetails">
           <div className="usageTools">
             <span>{usage?.generatedAt ? new Date(usage.generatedAt).toLocaleTimeString() : "Not refreshed"}</span>
-            <button className="iconButton" onClick={refresh} disabled={loading} title="Refresh usage">
-              <RefreshCw size={14} className={loading ? "spin" : ""} />
-            </button>
+            <div className="usageControls">
+              <select
+                className="usageRefreshSelect"
+                value={refreshSeconds}
+                onChange={updateRefreshInterval}
+                disabled={savingInterval}
+                title="刷新频率"
+              >
+                {USAGE_REFRESH_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <button className="iconButton" onClick={refresh} disabled={loading} title="Refresh usage">
+                <RefreshCw size={14} className={loading ? "spin" : ""} />
+              </button>
+            </div>
           </div>
           {rows.map((row) => (
             <DetailRow key={row.label} row={row} />
