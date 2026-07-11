@@ -11,6 +11,7 @@ const api = terminalApi;
 export default function App() {
   const [config, setConfig] = useState(null);
   const [sessionState, setSessionState] = useState({ sessions: [], selectedSessionId: null });
+  const [terminalFocusRequest, setTerminalFocusRequest] = useState(0);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -112,13 +113,18 @@ export default function App() {
     }
   }
 
+  function selectSession(sessionId) {
+    setSessionState((state) => selectSessionState(state, sessionId));
+    setTerminalFocusRequest((value) => value + 1);
+  }
+
   return (
     <div className="appShell">
       <Sidebar
         config={config}
         sessions={sessionState.sessions}
         selectedSessionId={sessionState.selectedSessionId}
-        onSelectSession={(sessionId) => setSessionState((state) => selectSessionState(state, sessionId))}
+        onSelectSession={selectSession}
         onCloseSession={closeSession}
         onRenameSession={renameSession}
         onOpenSessionDirectory={openSessionDirectory}
@@ -137,7 +143,7 @@ export default function App() {
           </div>
           {error ? <div className="errorPill">{error}</div> : null}
         </div>
-        <TerminalPane session={selectedSession} />
+        <TerminalPane session={selectedSession} focusRequest={terminalFocusRequest} />
         <UsageOverlay config={config} onUpdateConfig={updateConfig} />
       </main>
     </div>

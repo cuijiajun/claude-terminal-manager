@@ -3,6 +3,14 @@ import { useRef, useState } from "react";
 import { DEFAULT_CONFIG } from "../../shared/defaults.js";
 import { terminalApi } from "../terminalApi.js";
 
+function getDirectoryName(cwd) {
+  return cwd.split(/[\\/]/).filter(Boolean).at(-1) || cwd;
+}
+
+function shouldAutofillProjectName(value) {
+  return !value.name || value.name === getDirectoryName(value.cwd);
+}
+
 export default function Sidebar({
   config,
   sessions,
@@ -23,6 +31,7 @@ export default function Sidebar({
   const [settingsDraft, setSettingsDraft] = useState(null);
   const [renamingSession, setRenamingSession] = useState(null);
   const [pendingCloseSession, setPendingCloseSession] = useState(null);
+  const [pendingRemoveProject, setPendingRemoveProject] = useState(null);
   const renameCommittedRef = useRef(false);
   const renameCancelledRef = useRef(false);
   const projects = config?.projects || [];
@@ -31,8 +40,12 @@ export default function Sidebar({
   async function chooseProjectDirectory() {
     const cwd = await terminalApi.pickDirectory();
     if (cwd) {
-      setDraft((value) => ({ ...value, cwd, name: value.name || cwd.split(/[\\/]/).filter(Boolean).at(-1) || cwd }));
+      setDraft((value) => ({ ...value, cwd, name: shouldAutofillProjectName(value) ? getDirectoryName(cwd) : value.name }));
     }
+  }
+
+  function updateProjectDirectory(cwd) {
+    setDraft((value) => ({ ...value, cwd, name: shouldAutofillProjectName(value) ? getDirectoryName(cwd) : value.name }));
   }
 
   async function submitProject(event) {
@@ -137,6 +150,20 @@ export default function Sidebar({
     event.preventDefault();
     event.stopPropagation();
     onOpenSessionDirectory(session.cwd);
+  }
+
+  function confirmRemoveProject(project) {
+    setPendingRemoveProject(project);
+  }
+
+  async function removePendingProject() {
+    if (!pendingRemoveProject) {
+      return;
+    }
+
+    const projectId = pendingRemoveProject.id;
+    setPendingRemoveProject(null);
+    await onRemoveProject(projectId);
   }
 
   return (
@@ -285,6 +312,8 @@ export default function Sidebar({
         </div>
       </section>
 
+      <div className="sidebarSpacer" aria-hidden="true" />
+
       {pendingCloseSession ? (
         <div className="closeConfirmPanel" role="dialog" aria-label="关闭会话确认">
           <div className="closeConfirmText">
@@ -297,6 +326,23 @@ export default function Sidebar({
             </button>
             <button className="closeConfirmDanger" type="button" onClick={closePendingSession}>
               确认关闭
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {pendingRemoveProject ? (
+        <div className="removeConfirmPanel" role="dialog" aria-label="删除常用项目确认">
+          <div className="closeConfirmText">
+            <strong>删除常用项目？</strong>
+            <span>{pendingRemoveProject.name}</span>
+          </div>
+          <div className="closeConfirmActions">
+            <button className="closeConfirmCancel" type="button" onClick={() => setPendingRemoveProject(null)}>
+              取消
+            </button>
+            <button className="closeConfirmDanger" type="button" onClick={removePendingProject}>
+              确认删除
             </button>
           </div>
         </div>
@@ -323,13 +369,14 @@ export default function Sidebar({
                   <small>{project.cwd}</small>
                 </span>
               </button>
-              <button className="iconButton subtle" onClick={() => onRemoveProject(project.id)} title="删除项目">
+              <button className="iconButton subtle" onClick={() => confirmRemoveProject(project)} title="删除项目">
                 <Trash2 size={14} />
               </button>
             </div>
           ))}
         </div>
 
+        <div className="sectionTitle projectFormTitle">添加项目</div>
         <form className="projectForm" onSubmit={submitProject}>
           <input
             value={draft.name}
@@ -339,7 +386,7 @@ export default function Sidebar({
           <div className="pathInputRow">
             <input
               value={draft.cwd}
-              onChange={(event) => setDraft((value) => ({ ...value, cwd: event.target.value }))}
+              onChange={(event) => updateProjectDirectory(event.target.value)}
               placeholder="工作目录"
             />
             <button type="button" className="iconButton" onClick={chooseProjectDirectory} title="选择目录">

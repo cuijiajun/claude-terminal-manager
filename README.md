@@ -12,7 +12,7 @@ Claude Terminal Manager 是一个 Tauri 本地桌面工具，用来集中管理�
 
 - 多项目 / 多终端会话管理。
 - 左侧会话列表支持重命名、打开文件夹和关闭前确认。
-- 常用项目保存和一键启动，项目入口固定在左侧底部。
+- 常用项目保存和一键启动，项目入口和“添加项目”表单固定在左侧底部。
 - 新建窗口后自动执行默认启动命令。
 - 右侧使用 xterm 渲染真实 PTY 终端。
 - 支持 Windows / macOS 的 Tauri 技术路线。
@@ -69,15 +69,15 @@ Windows 产物：
 
 ```text
 src-tauri/target/release/claude-terminal-manager.exe
-src-tauri/target/release/bundle/nsis/Claude Terminal Manager_0.1.1_x64-setup.exe
+src-tauri/target/release/bundle/nsis/Claude Terminal Manager_0.1.2_x64-setup.exe
 ```
 
 当前 Windows release 体积参考：
 
 ```text
 claude-terminal-manager.exe                    约 9.30 MB
-Claude Terminal Manager_0.1.1_x64-setup.exe   约 2.12 MB
-Claude Terminal Manager_0.1.1_x64-portable.zip 约 2.84 MB
+Claude Terminal Manager_0.1.2_x64-setup.exe   约 2.12 MB
+Claude Terminal Manager_0.1.2_x64-portable.zip 约 2.84 MB
 ```
 
 Tauri 不内置 Chromium。Windows 使用系统 WebView2，macOS 使用系统 WebKit，所以安装包可以控制在几 MB 到十几 MB。
@@ -87,7 +87,7 @@ Tauri 不内置 Chromium。Windows 使用系统 WebView2，macOS 使用系统 We
 推荐优先使用绿色版：
 
 ```text
-Claude.Terminal.Manager_0.1.1_x64-portable.exe
+Claude.Terminal.Manager_0.1.2_x64-portable.exe
 ```
 
 直接运行即可，不需要安装。
@@ -95,7 +95,7 @@ Claude.Terminal.Manager_0.1.1_x64-portable.exe
 如果需要开始菜单、卸载入口等安装器能力，再使用：
 
 ```text
-Claude.Terminal.Manager_0.1.1_x64-setup.exe
+Claude.Terminal.Manager_0.1.2_x64-setup.exe
 ```
 
 当前绿色版无需安装，但配置仍保存在系统应用配置目录，不会写在 exe 同目录。
@@ -116,7 +116,7 @@ Claude.Terminal.Manager_0.1.1_x64-setup.exe
 
 ### 保存常用项目
 
-在左下角填写：
+在左下角“添加项目”区域填写：
 
 - 项目名称
 - 工作目录
@@ -228,9 +228,9 @@ git push origin main
 推荐上传到 GitHub Releases 的文件：
 
 ```text
-Claude.Terminal.Manager_0.1.1_x64-portable.exe
-Claude.Terminal.Manager_0.1.1_x64-portable.zip
-Claude.Terminal.Manager_0.1.1_x64-setup.exe
+Claude.Terminal.Manager_0.1.2_x64-portable.exe
+Claude.Terminal.Manager_0.1.2_x64-portable.zip
+Claude.Terminal.Manager_0.1.2_x64-setup.exe
 ```
 
 ## 常见问题

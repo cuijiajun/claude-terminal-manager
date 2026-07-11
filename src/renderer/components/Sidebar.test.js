@@ -33,7 +33,33 @@ describe("Sidebar session rename wiring", () => {
     const source = fs.readFileSync(path.join(process.cwd(), "src/renderer/styles.css"), "utf8");
 
     expect(source).toContain(".projectsSection");
-    expect(source).toContain("margin-top: auto");
+    expect(source).toContain(".sidebarSpacer");
+    expect(source).toContain("flex: 1 1 auto");
     expect(source).toContain("flex: 0 0 auto");
+  });
+
+  it("fills a blank project name from typed working directory", () => {
+    const source = fs.readFileSync(path.join(process.cwd(), "src/renderer/components/Sidebar.jsx"), "utf8");
+
+    expect(source).toContain("getDirectoryName");
+    expect(source).toContain("shouldAutofillProjectName");
+    expect(source).toContain("updateProjectDirectory");
+    expect(source).toContain("name: shouldAutofillProjectName(value) ? getDirectoryName(cwd) : value.name");
+  });
+
+  it("confirms before removing a saved project", () => {
+    const source = fs.readFileSync(path.join(process.cwd(), "src/renderer/components/Sidebar.jsx"), "utf8");
+
+    expect(source).toContain("pendingRemoveProject");
+    expect(source).toContain("confirmRemoveProject");
+    expect(source).toContain("removeConfirmPanel");
+    expect(source).toContain("确认删除");
+  });
+
+  it("labels the project save form as an add-project area", () => {
+    const source = fs.readFileSync(path.join(process.cwd(), "src/renderer/components/Sidebar.jsx"), "utf8");
+
+    expect(source).toContain("projectFormTitle");
+    expect(source).toContain("添加项目");
   });
 });

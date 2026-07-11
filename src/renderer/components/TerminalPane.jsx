@@ -5,7 +5,7 @@ import { terminalApi } from "../terminalApi.js";
 import { copyTerminalSelection, shouldCopyTerminalSelection } from "../terminalClipboard.js";
 import { CLAUDE_NEWLINE_SEQUENCE, shouldInsertClaudeNewline } from "../terminalKeys.js";
 
-export default function TerminalPane({ session }) {
+export default function TerminalPane({ session, focusRequest = 0 }) {
   const hostRef = useRef(null);
   const terminalRef = useRef(null);
   const fitRef = useRef(null);
@@ -130,6 +130,16 @@ export default function TerminalPane({ session }) {
       terminal.focus();
     });
   }, [session?.id]);
+
+  useEffect(() => {
+    if (!focusRequest || !terminalRef.current || !activeSessionIdRef.current) {
+      return;
+    }
+
+    window.requestAnimationFrame(() => {
+      terminalRef.current?.focus();
+    });
+  }, [focusRequest]);
 
   return <div className="terminalHost" ref={hostRef} />;
 }

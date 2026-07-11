@@ -187,14 +187,18 @@ button {
 }
 
 .sideSection:first-of-type {
+  flex: 0 1 auto;
+}
+
+.sidebarSpacer {
   flex: 1 1 auto;
+  min-height: 0;
 }
 
 .projectsSection {
   flex: 0 0 auto;
   display: flex;
   flex-direction: column;
-  margin-top: auto;
 }
 
 .sectionTitle {
@@ -337,7 +341,8 @@ button {
   filter: brightness(1.12);
 }
 
-.closeConfirmPanel {
+.closeConfirmPanel,
+.removeConfirmPanel {
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -430,7 +435,11 @@ button {
 }
 
 .projectForm {
-  padding-top: 8px;
+  padding-top: 0;
+}
+
+.projectFormTitle {
+  margin-top: 10px;
 }
 
 .settingsPanel {
