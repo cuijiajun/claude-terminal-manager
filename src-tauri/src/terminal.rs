@@ -79,12 +79,22 @@ impl TerminalManager {
         input: SessionInput,
         default_command: &str,
     ) -> Result<TerminalSession, String> {
+        self.create_session_with_id(app, input, default_command, None)
+    }
+
+    pub fn create_session_with_id(
+        &self,
+        app: AppHandle,
+        input: SessionInput,
+        default_command: &str,
+        session_id: Option<String>,
+    ) -> Result<TerminalSession, String> {
         let cwd = PathBuf::from(input.cwd.trim());
         if !cwd.exists() {
             return Err("Project directory does not exist".to_string());
         }
 
-        let id = format!("session-{}", Uuid::new_v4());
+        let id = session_id.unwrap_or_else(|| format!("session-{}", Uuid::new_v4()));
         let command = input
             .command
             .as_deref()
@@ -129,6 +139,10 @@ impl TerminalManager {
             created_at: now.clone(),
             last_activity_at: now,
         };
+
+        if let Some(entry) = self.sessions.lock().expect("terminal sessions lock poisoned").remove(&id) {
+            let _ = entry.child.lock().expect("terminal child lock poisoned").kill();
+        }
 
         self.sessions.lock().expect("terminal sessions lock poisoned").insert(
             id.clone(),

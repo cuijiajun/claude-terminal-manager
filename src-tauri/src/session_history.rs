@@ -25,6 +25,13 @@ impl SessionHistoryStore {
         load_records_from_path(&self.path)
     }
 
+    pub fn get(&self, session_id: &str) -> Option<TerminalSession> {
+        let _guard = self.lock.lock().expect("session history lock poisoned");
+        load_records_from_path(&self.path)
+            .into_iter()
+            .find(|record| record.id == session_id)
+    }
+
     pub fn save_all(&self, records: &[TerminalSession]) -> Result<(), String> {
         let _guard = self.lock.lock().expect("session history lock poisoned");
         save_records_to_path(&self.path, records)
@@ -60,6 +67,17 @@ impl SessionHistoryStore {
         let updated = record.clone();
         save_records_to_path(&self.path, &records)?;
         Ok(Some(updated))
+    }
+
+    pub fn remove(&self, session_id: &str) -> Result<Option<TerminalSession>, String> {
+        let _guard = self.lock.lock().expect("session history lock poisoned");
+        let mut records = load_records_from_path(&self.path);
+        let Some(index) = records.iter().position(|record| record.id == session_id) else {
+            return Ok(None);
+        };
+        let removed = records.remove(index);
+        save_records_to_path(&self.path, &records)?;
+        Ok(Some(removed))
     }
 }
 
@@ -209,5 +227,22 @@ mod tests {
 
         assert_eq!(updated.expect("updated session").title, "Renamed");
         assert_eq!(store.load()[0].title, "Renamed");
+    }
+
+    #[test]
+    fn removes_saved_session_records() {
+        let dir = tempfile::tempdir().expect("temp dir");
+        let store = SessionHistoryStore::new(dir.path().join("session-history.json"));
+        store
+            .upsert(&session("session-1", "running"))
+            .expect("session record should save");
+        store
+            .upsert(&session("session-2", "running"))
+            .expect("session record should save");
+
+        let removed = store.remove("session-1").expect("session should remove");
+
+        assert_eq!(removed.expect("removed session").id, "session-1");
+        assert_eq!(store.load(), vec![session("session-2", "running")]);
     }
 }

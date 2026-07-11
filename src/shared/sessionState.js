@@ -24,6 +24,16 @@ export function selectSessionState(state, sessionId) {
   };
 }
 
+export function getInitialSelectedSessionId(sessions) {
+  for (let index = sessions.length - 1; index >= 0; index -= 1) {
+    if (isInteractiveSession(sessions[index])) {
+      return sessions[index].id;
+    }
+  }
+
+  return null;
+}
+
 export function removeSessionState(state, sessionId) {
   const index = state.sessions.findIndex((session) => session.id === sessionId);
   const sessions = state.sessions.filter((session) => session.id !== sessionId);
@@ -32,7 +42,7 @@ export function removeSessionState(state, sessionId) {
     return { ...state, sessions };
   }
 
-  const nextSelected = sessions[index]?.id || sessions[index - 1]?.id || null;
+  const nextSelected = findNeighborInteractiveSessionId(sessions, index);
   return {
     sessions,
     selectedSessionId: nextSelected
@@ -48,6 +58,26 @@ export function markSessionExitedState(state, sessionId) {
     ...state,
     sessions: state.sessions.map((session) => (session.id === sessionId ? { ...session, status: "exited" } : session))
   };
+}
+
+function findNeighborInteractiveSessionId(sessions, index) {
+  for (let next = index; next < sessions.length; next += 1) {
+    if (isInteractiveSession(sessions[next])) {
+      return sessions[next].id;
+    }
+  }
+
+  for (let previous = index - 1; previous >= 0; previous -= 1) {
+    if (isInteractiveSession(sessions[previous])) {
+      return sessions[previous].id;
+    }
+  }
+
+  return null;
+}
+
+function isInteractiveSession(session) {
+  return session?.status !== "exited";
 }
 
 export function renameSessionState(state, sessionId, title) {

@@ -17,8 +17,11 @@ describe("Sidebar session rename wiring", () => {
     expect(source).toContain("confirmCloseSession");
     expect(source).toContain("pendingCloseSession");
     expect(source).toContain("closeConfirmPanel");
+    expect(source).toContain("floatingConfirmPanel");
+    expect(source).toContain("clientX");
+    expect(source).toContain("clientY");
     expect(source).not.toContain("window.confirm");
-    expect(source).toContain("关闭会话");
+    expect(source).toContain("删除会话");
   });
 
   it("wires a file browser action for each session", () => {

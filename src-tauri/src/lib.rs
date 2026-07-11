@@ -78,6 +78,28 @@ fn create_session(
 }
 
 #[tauri::command]
+fn restart_session(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    session_id: String,
+) -> Result<TerminalSession, String> {
+    let Some(record) = state.session_history.get(&session_id) else {
+        return Err("Session record not found".to_string());
+    };
+    let config = state.config.load();
+    let input = SessionInput {
+        title: Some(record.title),
+        cwd: record.cwd,
+        command: Some(record.command),
+    };
+    let session = state
+        .terminals
+        .create_session_with_id(app, input, &config.default_command, Some(session_id))?;
+    state.session_history.upsert(&session)?;
+    Ok(session)
+}
+
+#[tauri::command]
 fn write_terminal(state: State<'_, AppState>, session_id: String, data: String) -> Result<(), String> {
     state.terminals.write(&session_id, &data)
 }
@@ -90,8 +112,8 @@ fn resize_terminal(state: State<'_, AppState>, session_id: String, cols: u16, ro
 #[tauri::command]
 fn close_session(state: State<'_, AppState>, session_id: String) -> Result<bool, String> {
     let closed = state.terminals.close(&session_id)?;
-    let updated = state.session_history.mark_status(&session_id, "exited")?;
-    Ok(closed || updated.is_some())
+    let removed = state.session_history.remove(&session_id)?;
+    Ok(closed || removed.is_some())
 }
 
 #[tauri::command]
@@ -159,6 +181,7 @@ pub fn run() {
             remove_project,
             list_sessions,
             create_session,
+            restart_session,
             write_terminal,
             resize_terminal,
             close_session,

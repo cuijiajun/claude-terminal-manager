@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { addSessionState, markSessionExitedState, renameSessionState, selectSessionState } from "../shared/sessionState.js";
+import {
+  addSessionState,
+  getInitialSelectedSessionId,
+  markSessionExitedState,
+  removeSessionState,
+  renameSessionState,
+  selectSessionState
+} from "../shared/sessionState.js";
 import { DEFAULT_CONFIG } from "../shared/defaults.js";
 import Sidebar from "./components/Sidebar.jsx";
 import TerminalPane from "./components/TerminalPane.jsx";
@@ -19,7 +26,7 @@ export default function App() {
     api.listSessions().then((sessions) => {
       setSessionState({
         sessions,
-        selectedSessionId: sessions.at(-1)?.id || null
+        selectedSessionId: getInitialSelectedSessionId(sessions)
       });
     });
   }, []);
@@ -84,7 +91,7 @@ export default function App() {
 
   async function closeSession(sessionId) {
     await api.closeSession(sessionId);
-    setSessionState((state) => markSessionExitedState(state, sessionId));
+    setSessionState((state) => removeSessionState(state, sessionId));
   }
 
   async function renameSession(sessionId, title) {
@@ -109,7 +116,29 @@ export default function App() {
     }
   }
 
-  function selectSession(sessionId) {
+  async function selectSession(sessionId) {
+    const session = sessionState.sessions.find((value) => value.id === sessionId);
+    if (!session) {
+      return;
+    }
+
+    if (session.status === "exited") {
+      try {
+        setError("");
+        const restarted = await api.restartSession(sessionId);
+        setSessionState((state) => ({
+          sessions: state.sessions.some((value) => value.id === restarted.id)
+            ? state.sessions.map((value) => (value.id === restarted.id ? restarted : value))
+            : [...state.sessions, restarted],
+          selectedSessionId: restarted.id
+        }));
+        setTerminalFocusRequest((value) => value + 1);
+      } catch (err) {
+        setError(err.message);
+      }
+      return;
+    }
+
     setSessionState((state) => selectSessionState(state, sessionId));
     setTerminalFocusRequest((value) => value + 1);
   }

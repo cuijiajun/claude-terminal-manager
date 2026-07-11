@@ -11,6 +11,23 @@ function shouldAutofillProjectName(value) {
   return !value.name || value.name === getDirectoryName(value.cwd);
 }
 
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), Math.max(min, max));
+}
+
+function getFloatingConfirmStyle(position) {
+  const viewportWidth = typeof window === "undefined" ? 0 : window.innerWidth;
+  const viewportHeight = typeof window === "undefined" ? 0 : window.innerHeight;
+  const panelWidth = 278;
+  const panelHeight = 124;
+  const margin = 12;
+
+  return {
+    left: `${clamp(position.x - panelWidth / 2, margin, viewportWidth - panelWidth - margin)}px`,
+    top: `${clamp(position.y + 8, margin, viewportHeight - panelHeight - margin)}px`
+  };
+}
+
 export default function Sidebar({
   config,
   sessions,
@@ -133,7 +150,13 @@ export default function Sidebar({
   function confirmCloseSession(event, session) {
     event.preventDefault();
     event.stopPropagation();
-    setPendingCloseSession(session);
+    setPendingCloseSession({
+      session,
+      position: {
+        x: event.clientX,
+        y: event.clientY
+      }
+    });
   }
 
   async function closePendingSession() {
@@ -141,7 +164,7 @@ export default function Sidebar({
       return;
     }
 
-    const sessionId = pendingCloseSession.id;
+    const sessionId = pendingCloseSession.session.id;
     setPendingCloseSession(null);
     await onCloseSession(sessionId);
   }
@@ -302,7 +325,7 @@ export default function Sidebar({
                   className="sessionTool"
                   type="button"
                   onClick={(event) => confirmCloseSession(event, session)}
-                  title="关闭会话"
+                  title="删除会话"
                 >
                   <X size={14} />
                 </button>
@@ -315,17 +338,22 @@ export default function Sidebar({
       <div className="sidebarSpacer" aria-hidden="true" />
 
       {pendingCloseSession ? (
-        <div className="closeConfirmPanel" role="dialog" aria-label="关闭会话确认">
+        <div
+          className="closeConfirmPanel floatingConfirmPanel"
+          role="dialog"
+          aria-label="删除会话确认"
+          style={getFloatingConfirmStyle(pendingCloseSession.position)}
+        >
           <div className="closeConfirmText">
-            <strong>关闭会话？</strong>
-            <span>{pendingCloseSession.title}</span>
+            <strong>删除会话？</strong>
+            <span>{pendingCloseSession.session.title}</span>
           </div>
           <div className="closeConfirmActions">
             <button className="closeConfirmCancel" type="button" onClick={() => setPendingCloseSession(null)}>
               取消
             </button>
             <button className="closeConfirmDanger" type="button" onClick={closePendingSession}>
-              确认关闭
+              确认删除
             </button>
           </div>
         </div>

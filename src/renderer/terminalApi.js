@@ -29,6 +29,7 @@ export const terminalApi = {
   removeProject: (projectId) => invoke("remove_project", { projectId }),
   listSessions: () => invoke("list_sessions"),
   createSession: (input) => invoke("create_session", { input }),
+  restartSession: (sessionId) => invoke("restart_session", { sessionId }),
   closeSession: (sessionId) => invoke("close_session", { sessionId }),
   renameSession: (sessionId, title) => invoke("rename_session", { sessionId, title }),
   markSessionExited: (sessionId) => invoke("mark_session_exited", { sessionId }),

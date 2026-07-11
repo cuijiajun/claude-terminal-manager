@@ -352,6 +352,12 @@ button {
   padding: 8px;
 }
 
+.floatingConfirmPanel {
+  position: fixed;
+  z-index: 30;
+  width: min(278px, calc(100vw - 24px));
+}
+
 .closeConfirmText {
   display: flex;
   min-width: 0;

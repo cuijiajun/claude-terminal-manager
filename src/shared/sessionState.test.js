@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addSessionState,
+  getInitialSelectedSessionId,
   markSessionExitedState,
   removeSessionState,
   renameSessionState,
@@ -49,6 +50,37 @@ describe("sessionState", () => {
 
     expect(state.sessions.map((session) => session.id)).toEqual(["s1", "s3"]);
     expect(state.selectedSessionId).toBe("s3");
+  });
+
+  it("does not auto-select an exited session after removal", () => {
+    const state = removeSessionState(
+      {
+        sessions: [
+          { id: "s1", status: "exited" },
+          { id: "s2", status: "running" },
+          { id: "s3", status: "exited" }
+        ],
+        selectedSessionId: "s2"
+      },
+      "s2"
+    );
+
+    expect(state.sessions.map((session) => session.id)).toEqual(["s1", "s3"]);
+    expect(state.selectedSessionId).toBeNull();
+  });
+
+  it("prefers a running session for initial selection", () => {
+    expect(
+      getInitialSelectedSessionId([
+        { id: "s1", status: "exited" },
+        { id: "s2", status: "running" },
+        { id: "s3", status: "exited" }
+      ])
+    ).toBe("s2");
+  });
+
+  it("leaves initial selection empty when only history records exist", () => {
+    expect(getInitialSelectedSessionId([{ id: "s1", status: "exited" }])).toBeNull();
   });
 
   it("renames an existing session without changing selection", () => {

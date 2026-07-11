@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Claude Terminal Manager",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "identifier": "com.cuijiajun.claude-terminal-manager",
   "build": {
     "beforeDevCommand": "npm run dev:renderer",

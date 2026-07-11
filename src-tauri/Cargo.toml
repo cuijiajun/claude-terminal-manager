@@ -1,6 +1,6 @@
 [package]
 name = "claude-terminal-manager"
-version = "0.1.4"
+version = "0.1.5"
 description = "Small Tauri app for managing multiple Claude terminal sessions."
 authors = ["CUIJIAJUN <cuijiajun@joyintech.com>"]
 edition = "2021"

@@ -118,7 +118,6 @@ export default function TerminalPane({ session, focusRequest = 0 }) {
 
     terminal.clear();
     if (!session) {
-      terminal.writeln("选择左侧项目或新增临时窗口后，这里会显示 Claude 终端。");
       return;
     }
 
