@@ -3,6 +3,7 @@ import {
   addSessionState,
   getInitialSelectedSessionId,
   markSessionExitedState,
+  mergeLoadedSessionState,
   removeSessionState,
   renameSessionState,
   selectSessionState
@@ -109,5 +110,18 @@ describe("sessionState", () => {
 
     expect(state.sessions).toEqual([{ id: "s1", status: "exited" }, { id: "s2", status: "running" }]);
     expect(state.selectedSessionId).toBe("s1");
+  });
+
+  it("keeps a session created before the initial load finishes", () => {
+    const state = mergeLoadedSessionState(
+      {
+        sessions: [{ id: "new", title: "New", status: "running" }],
+        selectedSessionId: "new"
+      },
+      [{ id: "old", title: "Old", status: "exited" }]
+    );
+
+    expect(state.sessions.map((session) => session.id)).toEqual(["old", "new"]);
+    expect(state.selectedSessionId).toBe("new");
   });
 });

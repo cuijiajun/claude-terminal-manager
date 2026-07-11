@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   addSessionState,
-  getInitialSelectedSessionId,
   markSessionExitedState,
+  mergeLoadedSessionState,
   removeSessionState,
   renameSessionState,
   selectSessionState
@@ -24,10 +24,7 @@ export default function App() {
   useEffect(() => {
     api.getConfig().then(setConfig).catch((err) => setError(err.message));
     api.listSessions().then((sessions) => {
-      setSessionState({
-        sessions,
-        selectedSessionId: getInitialSelectedSessionId(sessions)
-      });
+      setSessionState((state) => mergeLoadedSessionState(state, sessions));
     });
   }, []);
 

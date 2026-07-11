@@ -34,6 +34,26 @@ export function getInitialSelectedSessionId(sessions) {
   return null;
 }
 
+export function mergeLoadedSessionState(state, loadedSessions) {
+  const sessions = [...loadedSessions];
+  const seen = new Set(loadedSessions.map((session) => session.id));
+
+  for (const session of state.sessions) {
+    if (!seen.has(session.id)) {
+      sessions.push(session);
+    }
+  }
+
+  const selectedSessionId = state.selectedSessionId && sessions.some((session) => session.id === state.selectedSessionId)
+    ? state.selectedSessionId
+    : getInitialSelectedSessionId(sessions);
+
+  return {
+    sessions,
+    selectedSessionId
+  };
+}
+
 export function removeSessionState(state, sessionId) {
   const index = state.sessions.findIndex((session) => session.id === sessionId);
   const sessions = state.sessions.filter((session) => session.id !== sessionId);
