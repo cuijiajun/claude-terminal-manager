@@ -39,6 +39,17 @@ export function removeSessionState(state, sessionId) {
   };
 }
 
+export function markSessionExitedState(state, sessionId) {
+  if (!state.sessions.some((session) => session.id === sessionId)) {
+    return state;
+  }
+
+  return {
+    ...state,
+    sessions: state.sessions.map((session) => (session.id === sessionId ? { ...session, status: "exited" } : session))
+  };
+}
+
 export function renameSessionState(state, sessionId, title) {
   const nextTitle = title?.trim();
   if (!nextTitle) {

@@ -12,5 +12,6 @@ describe("TerminalPane behavior wiring", () => {
     expect(source).toContain("onClaudeNewlineShortcut");
     expect(source).toContain("focusRequest");
     expect(source).toContain("[focusRequest]");
+    expect(source).toContain("历史会话记录");
   });
 });

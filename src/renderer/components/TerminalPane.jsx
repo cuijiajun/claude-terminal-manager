@@ -109,7 +109,8 @@ export default function TerminalPane({ session, focusRequest = 0 }) {
   }, []);
 
   useEffect(() => {
-    activeSessionIdRef.current = session?.id || null;
+    const isRunning = session?.status === "running";
+    activeSessionIdRef.current = isRunning ? session.id : null;
     const terminal = terminalRef.current;
     if (!terminal) {
       return;
@@ -121,6 +122,15 @@ export default function TerminalPane({ session, focusRequest = 0 }) {
       return;
     }
 
+    if (!isRunning) {
+      terminal.writeln("历史会话记录");
+      terminal.writeln(session.title);
+      terminal.writeln(session.cwd);
+      terminal.writeln("");
+      terminal.writeln("原 cmd / Claude 进程已结束，这里只保留打开记录。");
+      return;
+    }
+
     terminal.writeln(`已切换到 ${session.title}`);
     terminal.writeln(session.cwd);
     terminal.writeln("");
@@ -129,7 +139,7 @@ export default function TerminalPane({ session, focusRequest = 0 }) {
     window.requestAnimationFrame(() => {
       terminal.focus();
     });
-  }, [session?.id]);
+  }, [session?.id, session?.status]);
 
   useEffect(() => {
     if (!focusRequest || !terminalRef.current || !activeSessionIdRef.current) {

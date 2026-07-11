@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { addSessionState, removeSessionState, renameSessionState, selectSessionState } from "../shared/sessionState.js";
+import { addSessionState, markSessionExitedState, renameSessionState, selectSessionState } from "../shared/sessionState.js";
 import { DEFAULT_CONFIG } from "../shared/defaults.js";
 import Sidebar from "./components/Sidebar.jsx";
 import TerminalPane from "./components/TerminalPane.jsx";
@@ -26,12 +26,8 @@ export default function App() {
 
   useEffect(() => {
     return api.onSessionExit(({ sessionId }) => {
-      setSessionState((state) => ({
-        ...state,
-        sessions: state.sessions.map((session) =>
-          session.id === sessionId ? { ...session, status: "exited" } : session
-        )
-      }));
+      api.markSessionExited(sessionId).catch(() => {});
+      setSessionState((state) => markSessionExitedState(state, sessionId));
     });
   }, []);
 
@@ -88,7 +84,7 @@ export default function App() {
 
   async function closeSession(sessionId) {
     await api.closeSession(sessionId);
-    setSessionState((state) => removeSessionState(state, sessionId));
+    setSessionState((state) => markSessionExitedState(state, sessionId));
   }
 
   async function renameSession(sessionId, title) {

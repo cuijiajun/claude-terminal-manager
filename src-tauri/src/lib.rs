@@ -1,4 +1,5 @@
 mod config;
+mod session_history;
 mod terminal;
 mod usage;
 
@@ -8,21 +9,24 @@ use std::{
 };
 
 use config::{add_project_to_config, remove_project_from_config, AppConfig, ConfigPatch, ConfigStore, ProjectInput};
+use session_history::{merge_session_records, SessionHistoryStore};
 use tauri::{AppHandle, Manager, State};
 use terminal::{SessionInput, TerminalManager, TerminalSession};
 use usage::UsageSummary;
 
 struct AppState {
     config: ConfigStore,
+    session_history: SessionHistoryStore,
     terminals: TerminalManager,
 }
 
 impl AppState {
-    fn new(config_path: PathBuf) -> Self {
-        let config = ConfigStore::new(config_path);
+    fn new(config_dir: PathBuf) -> Self {
+        let config = ConfigStore::new(config_dir.join("config.json"));
         let shell = config.load().default_shell;
         Self {
             config,
+            session_history: SessionHistoryStore::new(config_dir.join("session-history.json")),
             terminals: TerminalManager::new(shell),
         }
     }
@@ -56,7 +60,9 @@ fn remove_project(state: State<'_, AppState>, project_id: String) -> Result<AppC
 
 #[tauri::command]
 fn list_sessions(state: State<'_, AppState>) -> Result<Vec<TerminalSession>, String> {
-    Ok(state.terminals.list_sessions())
+    let sessions = merge_session_records(state.session_history.load(), state.terminals.list_sessions());
+    state.session_history.save_all(&sessions)?;
+    Ok(sessions)
 }
 
 #[tauri::command]
@@ -66,7 +72,9 @@ fn create_session(
     input: SessionInput,
 ) -> Result<TerminalSession, String> {
     let config = state.config.load();
-    state.terminals.create_session(app, input, &config.default_command)
+    let session = state.terminals.create_session(app, input, &config.default_command)?;
+    state.session_history.upsert(&session)?;
+    Ok(session)
 }
 
 #[tauri::command]
@@ -81,7 +89,9 @@ fn resize_terminal(state: State<'_, AppState>, session_id: String, cols: u16, ro
 
 #[tauri::command]
 fn close_session(state: State<'_, AppState>, session_id: String) -> Result<bool, String> {
-    state.terminals.close(&session_id)
+    let closed = state.terminals.close(&session_id)?;
+    let updated = state.session_history.mark_status(&session_id, "exited")?;
+    Ok(closed || updated.is_some())
 }
 
 #[tauri::command]
@@ -90,7 +100,14 @@ fn rename_session(
     session_id: String,
     title: String,
 ) -> Result<Option<TerminalSession>, String> {
-    state.terminals.rename(&session_id, &title)
+    let active = state.terminals.rename(&session_id, &title)?;
+    let saved = state.session_history.rename(&session_id, &title)?;
+    Ok(active.or(saved))
+}
+
+#[tauri::command]
+fn mark_session_exited(state: State<'_, AppState>, session_id: String) -> Result<Option<TerminalSession>, String> {
+    state.session_history.mark_status(&session_id, "exited")
 }
 
 #[tauri::command]
@@ -126,7 +143,7 @@ pub fn run() {
                 .map_err(|error| format!("failed to resolve config dir: {error}"))?;
             std::fs::create_dir_all(&config_dir)
                 .map_err(|error| format!("failed to create config dir: {error}"))?;
-            app.manage(AppState::new(config_dir.join("config.json")));
+            app.manage(AppState::new(config_dir));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -140,6 +157,7 @@ pub fn run() {
             resize_terminal,
             close_session,
             rename_session,
+            mark_session_exited,
             open_directory,
             refresh_usage
         ])

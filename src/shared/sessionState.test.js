@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { addSessionState, removeSessionState, renameSessionState, selectSessionState } from "./sessionState.js";
+import {
+  addSessionState,
+  markSessionExitedState,
+  removeSessionState,
+  renameSessionState,
+  selectSessionState
+} from "./sessionState.js";
 
 describe("sessionState", () => {
   it("adds a session and selects it", () => {
@@ -57,6 +63,19 @@ describe("sessionState", () => {
 
     expect(state.sessions[0].title).toBe("New");
     expect(state.sessions[1].title).toBe("Other");
+    expect(state.selectedSessionId).toBe("s1");
+  });
+
+  it("marks a session exited without removing the left-side record", () => {
+    const state = markSessionExitedState(
+      {
+        sessions: [{ id: "s1", status: "running" }, { id: "s2", status: "running" }],
+        selectedSessionId: "s1"
+      },
+      "s1"
+    );
+
+    expect(state.sessions).toEqual([{ id: "s1", status: "exited" }, { id: "s2", status: "running" }]);
     expect(state.selectedSessionId).toBe("s1");
   });
 });
