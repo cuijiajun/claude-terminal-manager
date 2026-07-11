@@ -1,6 +1,6 @@
 {
   "name": "claude-terminal-manager",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Small Tauri app for managing multiple Claude Code terminal sessions.",
   "author": "CUIJIAJUN <cuijiajun@joyintech.com>",
   "private": true,
